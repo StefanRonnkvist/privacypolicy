@@ -73,14 +73,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.0"
-  csv_plus:
-    dependency: "direct dev"
-    description:
-      name: csv_plus
-      sha256: "43eaa9667a0621574107e10b1dc385bc5829b82157ff7c332f619bed054de5ae"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.13.1"
   cupertino_ui:
     dependency: transitive
     description:

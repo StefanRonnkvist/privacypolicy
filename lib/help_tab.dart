@@ -14,33 +14,44 @@ class HelpTab extends StatelessWidget {
     ),
     (
       icon: Icons.touch_app_outlined,
-      title: 'Using the app',
+      title: 'Reading the policy',
       body:
-          'Choose Policy in the navigation bar to read the document. Scroll '
-          'to review every section, including information use, sharing, '
-          'third-party services, and the warranty disclaimer.',
+          'Choose Policy in the navigation bar to read the document. Scroll to '
+          'review every section: information collection, data storage, how '
+          'information is used and shared, third-party services, the apps the '
+          'policy covers, the warranty disclaimer, and policy changes.',
     ),
     (
-      icon: Icons.public_outlined,
-      title: 'Policy scope',
+      icon: Icons.apps_outlined,
+      title: 'Apps covered',
       body:
-          'The policy describes StefanRonnkvist.com. Links or services '
-          'provided by third parties are governed by their own privacy '
-          'policies and terms.',
+          'The policy applies to each app it lists. Every app is shown with its '
+          'package name, which is derived from the first web address of that '
+          'project.',
+    ),
+    (
+      icon: Icons.shield_outlined,
+      title: 'Privacy at a glance',
+      body:
+          'All storage stays on your device, and nothing is uploaded to a server '
+          'or cloud service. No third-party services are used, so there is no '
+          'analytics, advertising, or usage tracking.',
     ),
     (
       icon: Icons.update_outlined,
-      title: 'Policy updates',
+      title: 'Effective date',
       body:
-          'Check the effective date at the top of the Policy tab. Updated '
-          'versions of the app may include revisions to the policy text.',
+          'The date at the top of the Policy tab is stamped when this version of '
+          'the app is built, matching the copy published at '
+          'privacy.stefanronnkvist.com. A newer app build may carry a revised '
+          'date and revised policy text.',
     ),
     (
       icon: Icons.lock_outline,
       title: 'Access',
       body:
           'No account or sign-in is required. The policy and help text are '
-          'bundled with the installed app.',
+          'bundled with the installed app and work offline.',
     ),
   ];
 

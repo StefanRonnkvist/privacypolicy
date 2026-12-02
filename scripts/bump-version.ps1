@@ -1,11 +1,13 @@
-param(
+troparam(
     [int]$PatchIncrement = 1,
     [switch]$NoGit
 )
 
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'lib\BuildEnvironment.ps1')
+$root = $script:ProjectRoot
+
 $pubspecPath = Join-Path $root 'pubspec.yaml'
 
 if (-not (Test-Path $pubspecPath)) {
@@ -56,7 +58,7 @@ if (-not $msixUpdated) {
 
 Set-Content -Path $pubspecPath -Value ($lines -join [Environment]::NewLine)
 
-$androidPropsPath = Join-Path $root 'android/local.properties'
+$androidPropsPath = Join-Path $root 'android\local.properties'
 if (Test-Path $androidPropsPath) {
     $androidLines = Get-Content -Path $androidPropsPath
     $versionNameUpdated = $false

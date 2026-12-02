@@ -4,7 +4,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'lib\BuildEnvironment.ps1')
+. (Join-Path $PSScriptRoot 'lib\FileSystem.ps1')
+
+$root = $script:ProjectRoot
 Set-Location $root
 
 $targets = @(
@@ -14,8 +17,7 @@ $targets = @(
 
 foreach ($target in $targets) {
   if (Test-Path $target) {
-    attrib -R $target /S /D | Out-Null
-    Remove-Item $target -Recurse -Force
+    Remove-PathRobust -Path $target
     Write-Host "Removed: $target"
   } else {
     Write-Host "Not found: $target"
@@ -24,5 +26,5 @@ foreach ($target in $targets) {
 
 if ($RunPubGet) {
   Write-Host 'Running: flutter pub get'
-  flutter pub get
+  Invoke-Flutter -Arguments @('pub', 'get')
 }

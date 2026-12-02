@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:privacypolicy/privacy_policy_build_date.dart';
 
 /// Displays the complete privacy policy as a centered list of sections.
 class PrivacyTab extends StatelessWidget {
@@ -13,6 +14,12 @@ class PrivacyTab extends StatelessWidget {
           'This website may collect information that you provide directly, '
           'such as your name, email address, and the contents of messages you '
           'send through a contact form.',
+    ),
+    PrivacySection(
+      title: 'Data Storage',
+      description:
+          'All storage is local to your device. Nothing is stored remotely, '
+          'and no data is uploaded to a server or any cloud service.',
     ),
     PrivacySection(
       title: 'How Information Is Used',
@@ -30,8 +37,50 @@ class PrivacyTab extends StatelessWidget {
     PrivacySection(
       title: 'Third-Party Services',
       description:
-          'This website may link to or use third-party services. Their privacy '
-          'practices are governed by their own policies.',
+          'No third-party services are used. Because no third-party services '
+          'are involved, no data is collected by or shared with third parties.',
+    ),
+    PrivacySection(
+      title: 'Projects',
+      description:
+          'This policy applies to each of the following projects. Package names '
+          'are derived from the first web address of each project.',
+    ),
+    PrivacySection(
+      title: 'Grammar Study',
+      description: 'Package: com.stefanronnkvist.grammarstudy',
+    ),
+    PrivacySection(
+      title: 'Math Simple',
+      description: 'Package: com.stefanronnkvist.mathsimple',
+    ),
+    PrivacySection(
+      title: 'Number Pick',
+      description: 'Package: com.stefanronnkvist.numberpick',
+    ),
+    PrivacySection(
+      title: 'Airline Investor',
+      description: 'Package: com.stefanronnkvist.airlineinvestor',
+    ),
+    PrivacySection(
+      title: 'Play Poker',
+      description: 'Package: com.stefanronnkvist.playpoker',
+    ),
+    PrivacySection(
+      title: 'Square Number',
+      description: 'Package: com.stefanronnkvist.squarenumber',
+    ),
+    PrivacySection(
+      title: 'Shuffle Master',
+      description: 'Package: com.stefanronnkvist.shufflemaster',
+    ),
+    PrivacySection(
+      title: 'Maintenance Manager',
+      description: 'Package: com.stefanronnkvist.maintenancemanager',
+    ),
+    PrivacySection(
+      title: 'Image Resize',
+      description: 'Package: com.stefanronnkvist.imageresize',
     ),
     PrivacySection(
       title: 'Warranty Disclaimer',
@@ -72,9 +121,9 @@ class PrivacyTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Effective Date: 04/23/2026',
-              style: TextStyle(color: Color(0xFF5F6B63), fontSize: 13),
+            Text(
+              'Effective Date: $privacyPolicyEffectiveDate',
+              style: const TextStyle(color: Color(0xFF5F6B63), fontSize: 13),
             ),
             const SizedBox(height: 28),
             for (final section in sections) ...[

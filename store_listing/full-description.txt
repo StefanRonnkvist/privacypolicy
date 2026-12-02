@@ -1,15 +1,16 @@
 Privacy Policy provides a clear, focused way to read the privacy policy and warranty information for StefanRonnkvist.com. The document opens directly from an animated launch screen, with no account or sign-in required.
 
-Review how information may be collected, used, and shared. Read about third-party services, the warranty disclaimer, and how policy changes are communicated. The effective date is displayed with the policy so you can identify the version you are reading.
+The policy explains how information may be collected, used, and shared, states that all storage stays on your device and that no third-party services are used, and lists the apps it covers along with their package names. The warranty disclaimer and the policy-change terms close the document. The effective date is displayed with the policy so you can identify the version you are reading.
 
-A dedicated Help tab explains how to navigate the app, what the policy covers, and where third-party privacy practices apply.
+A dedicated Help tab explains how to navigate the app, what the policy covers, and how the document is kept current.
 
 Features:
 - Complete policy in a clean, scrollable layout
+- Every covered app listed with its package name
 - Effective date shown with the document
 - Help and policy-scope guidance
 - Bottom navigation between Policy and Help tabs
 - Responsive presentation for phones and larger screens
-- No account or sign-in required
+- Works offline; no account, ads, or third-party services
 
 The policy and help text are bundled with the installed app. This app is a policy viewer; it does not create privacy policies or provide legal advice.

@@ -1,17 +1,23 @@
 # Privacy Policy
 
-A Flutter app for reading the privacy policy and warranty information for
-StefanRonnkvist.com. The policy is bundled with the app and does not require an
-account or sign-in.
+A Flutter app that presents the privacy policy and warranty information for
+StefanRonnkvist.com. The policy is bundled with the app, works offline, and
+requires no account or sign-in.
+
+Current version: `0.1.13+14`.
 
 ## Features
 
-- Focused, scrollable privacy policy with a visible effective date
-- Help tab explaining app navigation, policy scope, third-party services, and
-	policy updates
+- Focused, scrollable policy covering information collection, local-only data
+  storage, information use and sharing, third-party services, the covered apps,
+  the warranty disclaimer, and policy changes
+- Every covered app listed with its `com.stefanronnkvist.*` package name
+- Effective date stamped at build time and shown with the document
+- Help tab explaining navigation, covered apps, privacy at a glance, and how
+  the effective date is kept current
 - Responsive, width-constrained layout for phones and larger displays
 - Animated launch screen (fade, scale, and pulse effects driven by a single
-	animation controller)
+  animation controller)
 - Android, iOS, web, Windows, macOS, and Linux Flutter targets
 
 This app is a policy viewer. It does not generate privacy policies or provide
@@ -21,8 +27,8 @@ legal advice.
 
 - Flutter with a Dart SDK compatible with `^3.12.2`
 - Android builds need Gradle 9.3.1+ and Android Gradle Plugin 9.1.1+ (already
-	configured in `android/gradle/wrapper/gradle-wrapper.properties` and
-	`android/settings.gradle.kts`)
+  configured in `android/gradle/wrapper/gradle-wrapper.properties` and
+  `android/settings.gradle.kts`)
 - Platform toolchains for each target you intend to build
 - A configured Android signing key for Android release builds
 
@@ -47,11 +53,33 @@ flutter run -d windows
 flutter run -d chrome
 ```
 
+`tool/run_app.cmd` runs the Windows target with Flutter and Git added to
+`PATH`, and passes the build date through so the policy shows today's date
+during development.
+
+## Effective date
+
+The policy's effective date is the date of the build that contains it, matching
+the hosted copy. `scripts/lib/BuildEnvironment.ps1` computes the date once and
+every build script passes it as `--dart-define=BUILD_DATE=MM/dd/yyyy`; the app
+reads it in `lib/privacy_policy_build_date.dart`. Builds started any other way
+fall back to the current date at run time.
+
 ## Release builds
 
-The VS Code task `Build All Release Targets` bumps the version and builds the
-APK, Android App Bundle, web app, Windows app, and MSIX package in sequence.
-Individual Flutter builds can also be created directly:
+The central entry point is `scripts/build-release.ps1`, which accepts
+`-Target apk|appbundle|web|windows|msix|all`:
+
+```powershell
+powershell -File scripts/build-release.ps1 -Target all
+powershell -File scripts/build-release.ps1 -Target apk
+```
+
+In VS Code, the `Build All Release Targets` task bumps the version first, then
+runs the preclean step and builds each target in sequence. The `Google Store`
+task adds `pub upgrade` steps ahead of that sequence. Individual Flutter builds
+can also be run directly, though they will not stamp a build date or copy
+artifacts to the canonical output names:
 
 ```powershell
 flutter build apk --release
@@ -61,23 +89,56 @@ flutter build windows --release
 dart run msix:create --build-windows=false
 ```
 
-Release version values are maintained in `pubspec.yaml`. The MSIX version in
-`msix_config` must remain a four-part equivalent of the Flutter package
-version.
+`tool/build_android_release.ps1` is the Android-only path. It resolves the SDK
+and JDK, cleans the intermediates this project's Android build needs cleared,
+and copies the APK and App Bundle to `build/app/outputs/`. Use `-SkipAab` or
+`-SkipApk` to build only one of them.
+
+Release version values are maintained in `pubspec.yaml` and bumped by
+`scripts/bump-version.ps1`. The MSIX version in `msix_config` must remain a
+four-part equivalent of the Flutter package version.
+
+### Before publishing under your own identity
+
+The `applicationId`, iOS bundle identifier, macOS bundle identifier, and Linux
+application ID are still the Flutter defaults (`com.example.privacypolicy`),
+and the Android launcher label is `privacypolicy`. Set these to your own values
+before a store submission.
+
+## Documentation check
+
+`scripts/audit-docs.ps1` compares the store listing, the Help tab, and this
+README against the app source (policy sections, Help sections, store field
+limits, and the version), and exits non-zero when they drift. Run it after
+changing any of those files:
+
+```powershell
+powershell -File scripts/audit-docs.ps1
+```
+
+The report is written to `build/docs-audit.txt`. The same script is available
+as the `Docs: Audit Store Listing, Help and README` VS Code task.
 
 ## Project layout
 
 - `lib/main.dart` configures and starts the Material app.
 - `lib/splash_screen.dart` contains the animated launch sequence, the bottom
-	navigation shell, and the home screen.
+  navigation shell, and the home screen.
 - `lib/privacypolicy.dart` owns the displayed policy content and layout.
+- `lib/privacy_policy_build_date.dart` resolves the build-stamped effective
+  date.
 - `lib/help_tab.dart` contains the in-app help content.
+- `scripts/build-release.ps1` builds release targets; `scripts/bump-version.ps1`
+  bumps versions; `scripts/audit-docs.ps1` checks the documentation.
+- `tool/` holds the Android-only release script, the Windows run helper, and
+  asset/data utilities.
 - `store_listing/` contains English store metadata ready for release portals
-	(`short-description.txt` and `full-description.txt`).
+  (`short-description.txt` and `full-description.txt`).
 
 ## Store publishing
 
-Review the files under `store_listing/` before each submission. Add the
-final support URL, privacy-policy URL, screenshots, category, and required
-store declarations directly in the relevant publishing portal; those values
-are not guessed in this repository.
+Review the files under `store_listing/` before each submission. The short
+description must stay within Google Play's 80-character limit. Add the final
+support URL, privacy-policy URL, screenshots, category, and required store
+declarations directly in the relevant publishing portal; those values are not
+guessed in this repository.

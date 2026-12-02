@@ -1,8 +1,10 @@
 Param(
-  [string]$OutputDir = "reports/dependency"
+  [string]$OutputDir = "build/dependency"
 )
 
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot '..\scripts\lib\BuildEnvironment.ps1')
 
 function Get-PubspecProjectIdentity {
   param(
@@ -37,7 +39,7 @@ function Get-PubspecProjectIdentity {
   }
 }
 
-$projectIdentity = Get-PubspecProjectIdentity -PubspecPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'pubspec.yaml')
+$projectIdentity = Get-PubspecProjectIdentity -PubspecPath (Join-Path $script:ProjectRoot 'pubspec.yaml')
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 

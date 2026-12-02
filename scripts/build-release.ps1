@@ -1,41 +1,43 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('apk', 'appbundle', 'msix')]
-    [string]$Target
+    [ValidateSet('apk', 'appbundle', 'web', 'windows', 'msix', 'all')]
+    [string]$Target = 'all'
 )
 
-Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
-Set-Location $root
-$pubspecPath = Join-Path $root 'pubspec.yaml'
+. (Join-Path $PSScriptRoot 'lib\BuildEnvironment.ps1')
+. (Join-Path $PSScriptRoot 'lib\FileSystem.ps1')
 
-if (-not (Test-Path $pubspecPath)) {
-    throw "pubspec.yaml not found at: $pubspecPath"
-}
+Add-BuildToolsToPath
+Set-Location $script:ProjectRoot
 
-$line = Get-Content -Path $pubspecPath | Where-Object { $_ -match '^version:' } | Select-Object -First 1
-if (-not $line) {
-    throw 'version not found in pubspec.yaml'
-}
+# Every release stamps the policy's effective date with the build date, on every
+# platform, because the app is the same policy the hosted site publishes.
+$buildDateArgument = New-BuildDateArgument
+Write-Host "Policy effective date: $(Get-BuildDate)"
 
-if ($line -notmatch '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)\s*$') {
-    throw 'Expected version format x.y.z+n in pubspec.yaml'
-}
-
-$buildName = $Matches[1]
-$buildNumber = $Matches[2]
-$msixVersion = "$buildName.$buildNumber"
-
-switch ($Target) {
-    'apk' {
-        flutter build apk --release --build-name $buildName --build-number $buildNumber
+$buildFunctions = [ordered]@{
+    apk       = { Invoke-Flutter -Arguments @('build', 'apk', '--release', $buildDateArgument) }
+    appbundle = { Invoke-Flutter -Arguments @('build', 'appbundle', '--release', $buildDateArgument) }
+    web       = { Invoke-Flutter -Arguments @('build', 'web', '--release', $buildDateArgument) }
+    windows   = {
+        # The Windows runner keeps a locked output folder; clear it up front.
+        Reset-ProjectPaths -ProjectRoot $script:ProjectRoot -RelativePaths @('build\windows')
+        Invoke-Flutter -Arguments @('build', 'windows', '--release', $buildDateArgument)
     }
-    'appbundle' {
-        flutter build appbundle --release --build-name $buildName --build-number $buildNumber
-    }
-    'msix' {
-        dart run msix:create --version $msixVersion
-    }
+    msix      = { Invoke-Flutter -Arguments @('run', 'msix:create', '--build-windows=false') }
 }
+
+if ($Target -ne 'all' -and -not $buildFunctions.Contains($Target)) {
+    throw "Unknown build target: $Target"
+}
+
+$selected = if ($Target -eq 'all') { @($buildFunctions.Keys) } else { @($Target) }
+
+foreach ($name in $selected) {
+    Write-Host "Building $name..."
+    & $buildFunctions[$name]
+}
+
+Write-Host "Finished: $($selected -join ', ')"

@@ -6,7 +6,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+
+. (Join-Path $PSScriptRoot 'lib\BuildEnvironment.ps1')
+$root = $script:ProjectRoot
 Set-Location $root
 function Invoke-Git([string[]]$Arguments) {
     & git @Arguments

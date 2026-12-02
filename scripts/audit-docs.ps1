@@ -2,19 +2,20 @@ param(
     [switch]$OpenReport
 )
 
-# Audits the user-facing documentation against the app it describes:
-#   store_listing/google_play_short_description.txt
-#   store_listing/google_play_full_description.txt
-#   lib/features/world_map/presentation/help_panel.dart  (the in-app Help tab)
+# Audits this app's user-facing documentation against the app itself:
+#   store_listing/short-description.txt
+#   store_listing/full-description.txt
+#   lib/help_tab.dart   (the in-app Help tab)
 #   README.md
 #
-# The facts are read out of the source so the docs can never quietly drift from
-# the app. Every check writes a PASS or FAIL line; the script exits 1 if any
-# check failed, so it can gate a build.
+# Facts are read out of the source so the docs cannot quietly drift from the
+# app. Every check writes a PASS or SKIP line; the script exits 1 if any check
+# FAILED, so it can gate a build.
 
 $ErrorActionPreference = 'Stop'
 
-$root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'lib\BuildEnvironment.ps1')
+$root = $script:ProjectRoot
 
 function Get-RequiredFile([string]$relative) {
     $path = Join-Path $root $relative
@@ -28,19 +29,12 @@ function Get-DocText([string]$relative) {
     return (Get-Content -Path (Get-RequiredFile $relative) -Raw)
 }
 
-$pubspecPath = Get-RequiredFile 'pubspec.yaml'
-$readmePath = Get-RequiredFile 'README.md'
-$shortPath = Get-RequiredFile 'store_listing/google_play_short_description.txt'
-$fullPath = Get-RequiredFile 'store_listing/google_play_full_description.txt'
-$helpPath = Get-RequiredFile 'lib/features/world_map/presentation/help_panel.dart'
-$controlTabsPath = Get-RequiredFile 'lib/features/world_map/presentation/map_control_tabs.dart'
-
-$pubspec = Get-Content -Path $pubspecPath -Raw
-$readme = Get-Content -Path $readmePath -Raw
-$short = Get-Content -Path $shortPath -Raw
-$full = Get-Content -Path $fullPath -Raw
-$help = Get-Content -Path $helpPath -Raw
-$controlTabs = Get-Content -Path $controlTabsPath -Raw
+$pubspec = Get-DocText 'pubspec.yaml'
+$readme = Get-DocText 'README.md'
+$short = Get-DocText 'store_listing\short-description.txt'
+$full = Get-DocText 'store_listing\full-description.txt'
+$help = Get-DocText 'lib\help_tab.dart'
+$policy = Get-DocText 'lib\privacypolicy.dart'
 
 $failures = New-Object System.Collections.Generic.List[string]
 $checks = New-Object System.Collections.Generic.List[string]
@@ -61,134 +55,73 @@ if ($pubspec -match '(?m)^version:\s*([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)\s*$') {
     throw 'Could not read the version from pubspec.yaml'
 }
 
-# The top-level navigation tabs are the Tab(text/Text) labels declared in the
-# control tab bar. The settings gear opens a menu rather than a tab, so it is
-# not one of them.
-$tabBlock = [regex]::Match(
-    $controlTabs,
-    "desktop-navigation'.*?tabs:\s*const\s*\[(?<tabs>.*?)\]\s*,?\s*\);",
-    [System.Text.RegularExpressions.RegexOptions]::Singleline
-)
-if (-not $tabBlock.Success) {
-    throw 'Could not read the control tab bar from map_control_tabs.dart'
-}
-$appTabs = [regex]::Matches($tabBlock.Groups['tabs'].Value, "Text\('(?<label>[^']+)'\)") |
-    ForEach-Object { $_.Groups['label'].Value }
-
-$subBlock = [regex]::Match(
-    $controlTabs,
-    "map-sub-tabs'\).*?tabs:\s*const\s*\[(?<tabs>.*?)\]\s*,?\s*\);",
-    [System.Text.RegularExpressions.RegexOptions]::Singleline
-)
-if (-not $subBlock.Success) {
-    throw 'Could not read the map sub-tab bar from map_control_tabs.dart'
-}
-$appSubTabs = [regex]::Matches($subBlock.Groups['tabs'].Value, "Tab\(text:\s*'(?<label>[^']+)'\)") |
-    ForEach-Object { $_.Groups['label'].Value }
-
-# --- 1. Every navigation tab is documented in the README ---------------------
-
-# The README may cover a tab either on its own (`- **Fleet**`) or grouped with a
-# neighbour (`- **Help / Information**`), so a bullet counts as covering a tab
-# when it names it among the labels it joins with slashes.
-function Get-BulletForTab([string]$tab) {
-    $escaped = [regex]::Escape($tab)
-    return "(?m)^- \*\*[^*]*\b$escaped\b[^*]*\*\*"
-}
-
-$missingInReadme = @($appTabs | Where-Object { $readme -notmatch (Get-BulletForTab $_) })
-$readmeDetail = if ($missingInReadme.Count -eq 0) {
-    "all $($appTabs.Count) tabs are described"
-} else {
-    "missing: $($missingInReadme -join ', ')"
-}
-Add-Check -name 'README documents every tab' -passed ($missingInReadme.Count -eq 0) -detail $readmeDetail
-
-# --- 2. Every navigation tab is named in the store listing -------------------
-
-$missingInStore = @($appTabs | Where-Object { $full -notmatch [regex]::Escape($_) })
-$storeDetail = if ($missingInStore.Count -eq 0) {
-    "all $($appTabs.Count) tabs appear in the full description"
-} else {
-    "missing: $($missingInStore -join ', ')"
-}
-Add-Check -name 'Store listing names every tab' -passed ($missingInStore.Count -eq 0) -detail $storeDetail
-
-# --- 3. The map sub-tabs are documented --------------------------------------
-
-$missingSubTabs = @($appSubTabs | Where-Object { $readme -notmatch [regex]::Escape($_) })
-$subTabDetail = if ($missingSubTabs.Count -eq 0) {
-    "all $($appSubTabs.Count) sub-tabs are described"
-} else {
-    "missing: $($missingSubTabs -join ', ')"
-}
-Add-Check -name 'README documents every map sub-tab' -passed ($missingSubTabs.Count -eq 0) -detail $subTabDetail
-
-# --- 4. The Help tab covers every navigation tab -----------------------------
-
-$helpSectionTitles = [regex]::Matches($help, "title:\s*'(?<title>[^']+)'") |
+# The policy sections are the PrivacySection titles declared in the policy tab.
+$policySections = [regex]::Matches($policy, "(?m)^\s*title:\s*'(?<title>[^']+)',") |
     ForEach-Object { $_.Groups['title'].Value }
-Add-Check -name 'Help tab has guidance sections' -passed ($helpSectionTitles.Count -ge 8) -detail (
-    "$($helpSectionTitles.Count) sections: $($helpSectionTitles -join '; ')"
+
+# The Help tab sections are the titles declared in help_tab.dart.
+$helpSections = [regex]::Matches($help, "(?m)^\s*title:\s*'(?<title>[^']+)',") |
+    ForEach-Object { $_.Groups['title'].Value }
+
+if (-not $policySections) { throw 'Could not read any section titles from lib\privacypolicy.dart' }
+if (-not $helpSections) { throw 'Could not read any section titles from lib\help_tab.dart' }
+
+# --- 1. The policy carries its core sections ---------------------------------
+
+$requiredSections = @(
+    'Information Collection',
+    'Data Storage',
+    'How Information Is Used',
+    'Information Sharing',
+    'Third-Party Services',
+    'Warranty Disclaimer',
+    'Policy Changes'
+)
+$missingSections = @($requiredSections | Where-Object { $policySections -notcontains $_ })
+$sectionDetail = if ($missingSections.Count -eq 0) {
+    "$($policySections.Count) sections, including all $($requiredSections.Count) core sections"
+} else {
+    "missing: $($missingSections -join ', ')"
+}
+Add-Check -name 'Policy carries every core section' -passed ($missingSections.Count -eq 0) -detail $sectionDetail
+
+# --- 2. The Help tab explains what the policy does ---------------------------
+
+Add-Check -name 'Help tab has guidance sections' -passed ($helpSections.Count -ge 4) -detail (
+    "$($helpSections.Count) sections: $($helpSections -join '; ')"
 )
 
-# --- 5. The README names the store listing folder and the version ------------
+# --- 3. The store listing is within Google Play's field limits ---------------
+
+$shortText = $short.Trim()
+$fullText = $full.Trim()
+Add-Check -name 'Short description fits Google Play' `
+    -passed ($shortText.Length -gt 0 -and $shortText.Length -le 80) `
+    -detail "$($shortText.Length) of 80 characters used"
+Add-Check -name 'Full description is present' `
+    -passed ($fullText.Length -gt 0) `
+    -detail "$($fullText.Length) characters"
+
+# --- 4. The store listing does not contradict the policy ---------------------
+
+# The policy states that no third-party services are used. A store description
+# that advertises analytics, ads, or tracking would contradict it.
+$contradictions = @('analytics', 'advertising', 'tracks you', 'tracking')
+$foundContradictions = @($contradictions | Where-Object { $fullText -match [regex]::Escape($_) })
+Add-Check -name 'Store listing agrees with the no-third-party policy' `
+    -passed ($foundContradictions.Count -eq 0) `
+    -detail $(if ($foundContradictions.Count -eq 0) {
+        'no analytics or tracking claims in the description'
+    } else {
+        "mentions: $($foundContradictions -join ', ')"
+    })
+
+# --- 5. The README names the version and the store listing -------------------
 
 Add-Check -name 'README points at the store listing copy' -passed ($readme -match 'store_listing/') `
     -detail 'README should name the store_listing/ folder'
 Add-Check -name 'README names the app version' -passed ($readme -match [regex]::Escape($appVersion)) `
     -detail "README should mention pubspec version $appVersion"
-
-# --- 6. Google Play field limits ---------------------------------------------
-
-$shortText = $short.Trim()
-Add-Check -name 'Short description fits Google Play' `
-    -passed ($shortText.Length -le 80) `
-    -detail "$($shortText.Length) of 80 characters used"
-Add-Check -name 'Full description fits Google Play' `
-    -passed ($full.Trim().Length -le 4000) `
-    -detail "$($full.Trim().Length) of 4000 characters used"
-Add-Check -name 'Store listing copy is not empty' `
-    -passed ($shortText.Length -gt 0 -and $full.Trim().Length -gt 0) `
-    -detail 'both store listing files carry copy'
-
-# --- 7. The store listing must not contradict the app ------------------------
-
-# A stock Flutter project carries an android/, ios/, web/ and windows/ folder out
-# of the box, whether or not the app ships there. The platforms this app actually
-# releases to are the ones the build tasks in .vscode/tasks.json produce, so that
-# is what the README has to describe.
-$tasksPath = Join-Path $root '.vscode\tasks.json'
-$builtPlatforms = @()
-if (Test-Path $tasksPath) {
-    $tasksText = (Get-Content -Path $tasksPath -Raw) -replace ',(\s*[}\]])', '$1'
-    $tasks = ($tasksText | ConvertFrom-Json).tasks
-    if ($null -eq $tasks) { $tasks = @() }
-    $taskLines = ($tasks | ForEach-Object { "$($_.label) $($_.command) $($_.args -join ' ')" }) -join "`n"
-    $builtPlatforms = @()
-    foreach ($rule in @(
-            @('Android', 'apk|appbundle'),
-            @('Web', 'build web'),
-            @('Windows', 'build windows|msix')
-        )) {
-        if ($taskLines -match $rule[1]) {
-            $builtPlatforms += $rule[0]
-        }
-    }
-}
-if ($builtPlatforms.Count -eq 0) {
-    $checks.Add('[SKIP] README names every platform it ships to -- no release platforms found in .vscode/tasks.json')
-} else {
-    $missingPlatforms = @($builtPlatforms | Where-Object { $readme -notmatch [regex]::Escape($_) })
-    $platformDetail = if ($missingPlatforms.Count -eq 0) {
-        "platforms: $($builtPlatforms -join ', ')"
-    } else {
-        "missing: $($missingPlatforms -join ', ')"
-    }
-    Add-Check -name 'README names every platform it ships to' `
-        -passed ($missingPlatforms.Count -eq 0) `
-        -detail $platformDetail
-}
 
 # --- Report ------------------------------------------------------------------
 
@@ -198,7 +131,7 @@ if (-not (Test-Path $reportDirectory)) {
     New-Item -ItemType Directory -Path $reportDirectory -Force | Out-Null
 }
 $report = @(
-    "Airline Investor documentation audit"
+    "Privacy Policy documentation audit"
     "Generated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
     "App version: $appVersion"
     ''

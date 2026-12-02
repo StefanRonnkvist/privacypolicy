@@ -1,7 +1,7 @@
 name: privacypolicy
-description: "A new Flutter project."
+description: "Read the StefanRonnkvist.com privacy policy, warranty terms, and the package list it covers."
 publish_to: 'none'
-version: 0.1.11+12
+version: 0.1.13+15
 
 environment:
   sdk: ^3.12.2
@@ -17,10 +17,9 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   msix: ^3.16.12
 
-  csv_plus: any
 flutter:
   uses-material-design: true
   assets:
     - assets/privacypolicy.png 
 msix_config:
-  msix_version: 0.1.11.12
+  msix_version: 0.1.13.15
