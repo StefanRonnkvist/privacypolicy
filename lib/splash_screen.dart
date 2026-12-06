@@ -1,66 +1,19 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:privacypolicy/help_tab.dart';
-import 'package:privacypolicy/privacypolicy.dart';
+import 'package:privacypolicy/privacy_kit.dart';
 
 const _ink = Color(0xFF07110E);
 const _accent = Color(0xFF43D19E);
 const _highlight = Color(0xFF7EF0C2);
 
 /// Hosts the privacy policy and supporting help content.
-class HomeScreen extends StatefulWidget {
+///
+/// The tab shell lives in the portable `privacy_kit.dart`; this alias keeps the
+/// splash route's destination readable.
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_selectedIndex == 0 ? 'Privacy Policy' : 'Help'),
-        backgroundColor: const Color(0xFFF8FAF8),
-        foregroundColor: _ink,
-        surfaceTintColor: Colors.transparent,
-      ),
-      body: SafeArea(
-        child: IndexedStack(
-          index: _selectedIndex,
-          children: const [
-            SingleChildScrollView(
-              padding: EdgeInsets.all(24),
-              child: PrivacyTab(),
-            ),
-            SingleChildScrollView(
-              padding: EdgeInsets.all(24),
-              child: HelpTab(),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.policy_outlined),
-            selectedIcon: Icon(Icons.policy),
-            label: 'Policy',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.help_outline),
-            selectedIcon: Icon(Icons.help),
-            label: 'Help',
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PrivacyKit.screen();
 }
 
 /// Presents the animated brand screen before opening [HomeScreen].

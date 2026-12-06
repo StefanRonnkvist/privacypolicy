@@ -5,7 +5,7 @@ param(
 # Audits this app's user-facing documentation against the app itself:
 #   store_listing/short-description.txt
 #   store_listing/full-description.txt
-#   lib/help_tab.dart   (the in-app Help tab)
+#   lib/privacy_kit.dart   (the in-app policy and Help content)
 #   README.md
 #
 # Facts are read out of the source so the docs cannot quietly drift from the
@@ -33,8 +33,23 @@ $pubspec = Get-DocText 'pubspec.yaml'
 $readme = Get-DocText 'README.md'
 $short = Get-DocText 'store_listing\short-description.txt'
 $full = Get-DocText 'store_listing\full-description.txt'
-$help = Get-DocText 'lib\help_tab.dart'
-$policy = Get-DocText 'lib\privacypolicy.dart'
+# The privacy feature now lives in one portable file, lib/privacy_kit.dart. The
+# policy body and the Help guidance are separate const lists in it, so each is
+# sliced out before its section titles are read; otherwise both regexes would
+# match every title in the file.
+$privacyKit = Get-DocText 'lib\privacy_kit.dart'
+
+function Get-DeclaredBlock([string]$source, [string]$declaration) {
+    $start = $source.IndexOf($declaration)
+    if ($start -lt 0) { throw "Could not find $declaration in lib\privacy_kit.dart" }
+    # The block ends at the first `];` that closes the declaration.
+    $end = $source.IndexOf('];', $start)
+    if ($end -lt 0) { throw "Could not find the end of $declaration" }
+    return $source.Substring($start, $end - $start)
+}
+
+$policy = Get-DeclaredBlock $privacyKit 'const privacyPolicySections'
+$help = Get-DeclaredBlock $privacyKit 'const privacyHelpSections'
 
 $failures = New-Object System.Collections.Generic.List[string]
 $checks = New-Object System.Collections.Generic.List[string]
@@ -59,12 +74,12 @@ if ($pubspec -match '(?m)^version:\s*([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)\s*$') {
 $policySections = [regex]::Matches($policy, "(?m)^\s*title:\s*'(?<title>[^']+)',") |
     ForEach-Object { $_.Groups['title'].Value }
 
-# The Help tab sections are the titles declared in help_tab.dart.
+# The Help tab sections are the titles declared in privacyHelpSections.
 $helpSections = [regex]::Matches($help, "(?m)^\s*title:\s*'(?<title>[^']+)',") |
     ForEach-Object { $_.Groups['title'].Value }
 
-if (-not $policySections) { throw 'Could not read any section titles from lib\privacypolicy.dart' }
-if (-not $helpSections) { throw 'Could not read any section titles from lib\help_tab.dart' }
+if (-not $policySections) { throw 'Could not read any section titles from privacyPolicySections' }
+if (-not $helpSections) { throw 'Could not read any section titles from privacyHelpSections' }
 
 # --- 1. The policy carries its core sections ---------------------------------
 

@@ -37,7 +37,7 @@ function New-BuildDateArgument {
 <#  Reads the app's own identity. The display name and developer come from the
     `app_info` block in pubspec.yaml; the package name is read from the Android
     applicationId, which is the identifier the app is actually installed under.
-    Falls back to the same defaults as lib/app_info.dart when a value is missing. #>
+    Falls back to the same defaults as lib/privacy_kit.dart when a value is missing. #>
 function Get-AppInfo {
     $info = @{
         DisplayName = 'Privacy Policy'

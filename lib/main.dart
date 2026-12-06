@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:privacypolicy/app_data_reporter.dart';
+import 'package:privacypolicy/privacy_kit.dart';
 import 'package:privacypolicy/splash_screen.dart';
 
 /// Starts the Flutter application with [MainApp] as the root widget.
 void main() {
   // Report the build's app data once, without awaiting it: the splash screen
   // must not wait on the network, and a failed post must not affect startup.
-  unawaited(postAppData());
+  unawaited(PrivacyKit.reportAppData());
 
   runApp(const MainApp());
 }

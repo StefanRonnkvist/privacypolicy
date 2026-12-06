@@ -4,7 +4,7 @@ A Flutter app that presents the privacy policy and warranty information for
 StefanRonnkvist.com. The policy is bundled with the app, works offline, and
 requires no account or sign-in.
 
-Current version: `0.1.13+21`.
+Current version: `0.1.13+23`.
 
 ## Features
 
@@ -62,15 +62,15 @@ during development.
 The policy's effective date is the date of the build that contains it, matching
 the hosted copy. `scripts/lib/BuildEnvironment.ps1` computes the date once and
 every build script passes it as `--dart-define=BUILD_DATE=MM/dd/yyyy`; the app
-reads it in `lib/privacy_policy_build_date.dart`. Builds started any other way
-fall back to the current date at run time.
+reads it in `lib/privacy_kit.dart`. Builds started any other way fall back to
+the current date at run time.
 
 ## App data shown in the Help tab
 
 The Help tab's **App data** card shows the app name, developer, package name,
 and build date. None of these are hard-coded in the UI: the build scripts read
 the `app_info` block in `pubspec.yaml` and the Android `applicationId`, then pass
-them as `--dart-define` values that `lib/app_info.dart` exposes. To change what
+them as `--dart-define` values that `lib/privacy_kit.dart` exposes. To change what
 the card shows, edit `app_info` in `pubspec.yaml` (and `applicationId` in
 `android/app/build.gradle.kts` for the package name). The build date is the same
 stamp the policy carries.
@@ -78,7 +78,7 @@ stamp the policy carries.
 ## App data report
 
 At startup the app POSTs its identity to `https://stefanronnkvist.com/appdata.php`
-(`lib/app_data_reporter.dart`, called once from `main()`). The request is
+(`PrivacyKit.reportAppData()` in `lib/privacy_kit.dart`, called once from `main()`). The request is
 `application/x-www-form-urlencoded` with four fields: `developer`, `appName`,
 `packageName`, and `buildDate` — the same build-stamped values the Policy header
 and Help card display. The endpoint requires `developer`, `appName`, and
@@ -149,15 +149,13 @@ as the `Docs: Audit Store Listing, Help and README` VS Code task.
 ## Project layout
 
 - `lib/main.dart` configures and starts the Material app.
-- `lib/splash_screen.dart` contains the animated launch sequence, the bottom
-  navigation shell, and the home screen.
-- `lib/privacypolicy.dart` owns the displayed policy content and layout.
-- `lib/privacy_policy_build_date.dart` resolves the build-stamped effective
-  date.
-- `lib/app_info.dart` exposes the app name, developer, package name, and build
-  date shown on the Help tab, stamped in from `app_info` in `pubspec.yaml`.
-- `lib/app_data_reporter.dart` posts those values to `appdata.php` at startup.
-- `lib/help_tab.dart` contains the in-app help content.
+- `lib/splash_screen.dart` contains the animated launch sequence and points its
+  destination at `PrivacyKit.screen()`.
+- `lib/privacy_kit.dart` is the whole privacy feature in one portable file: the
+  build-stamped identity, the startup app-data report, the hosted CSV project
+  table, and the Policy and Help screens. It is designed to be copied into
+  another Flutter app; the header comment lists the requirements and the two
+  entry points (`PrivacyKit.reportAppData()` and `PrivacyKit.screen()`).
 - `scripts/build-release.ps1` builds release targets; `scripts/bump-version.ps1`
   bumps versions; `scripts/audit-docs.ps1` checks the documentation.
 - `tool/` holds the Android-only release script, the Windows run helper, and
