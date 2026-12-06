@@ -41,48 +41,6 @@ class PrivacyTab extends StatelessWidget {
           'are involved, no data is collected by or shared with third parties.',
     ),
     PrivacySection(
-      title: 'Projects',
-      description:
-          'This policy applies to each of the following projects. Package names '
-          'are derived from the first web address of each project.',
-    ),
-    PrivacySection(
-      title: 'Grammar Study',
-      description: 'Package: com.stefanronnkvist.grammarstudy',
-    ),
-    PrivacySection(
-      title: 'Math Simple',
-      description: 'Package: com.stefanronnkvist.mathsimple',
-    ),
-    PrivacySection(
-      title: 'Number Pick',
-      description: 'Package: com.stefanronnkvist.numberpick',
-    ),
-    PrivacySection(
-      title: 'Airline Investor',
-      description: 'Package: com.stefanronnkvist.airlineinvestor',
-    ),
-    PrivacySection(
-      title: 'Play Poker',
-      description: 'Package: com.stefanronnkvist.playpoker',
-    ),
-    PrivacySection(
-      title: 'Square Number',
-      description: 'Package: com.stefanronnkvist.squarenumber',
-    ),
-    PrivacySection(
-      title: 'Shuffle Master',
-      description: 'Package: com.stefanronnkvist.shufflemaster',
-    ),
-    PrivacySection(
-      title: 'Maintenance Manager',
-      description: 'Package: com.stefanronnkvist.maintenancemanager',
-    ),
-    PrivacySection(
-      title: 'Image Resize',
-      description: 'Package: com.stefanronnkvist.imageresize',
-    ),
-    PrivacySection(
       title: 'Warranty Disclaimer',
       description:
           'The website and its content are provided as is, without warranties '
