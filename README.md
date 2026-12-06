@@ -4,7 +4,7 @@ A Flutter app that presents the privacy policy and warranty information for
 StefanRonnkvist.com. The policy is bundled with the app, works offline, and
 requires no account or sign-in.
 
-Current version: `0.1.13+20`.
+Current version: `0.1.13+21`.
 
 ## Features
 
@@ -75,6 +75,21 @@ the card shows, edit `app_info` in `pubspec.yaml` (and `applicationId` in
 `android/app/build.gradle.kts` for the package name). The build date is the same
 stamp the policy carries.
 
+## App data report
+
+At startup the app POSTs its identity to `https://stefanronnkvist.com/appdata.php`
+(`lib/app_data_reporter.dart`, called once from `main()`). The request is
+`application/x-www-form-urlencoded` with four fields: `developer`, `appName`,
+`packageName`, and `buildDate` — the same build-stamped values the Policy header
+and Help card display. The endpoint requires `developer`, `appName`, and
+`packageName` and returns 400 without them.
+
+The post is fire-and-forget: it is not awaited, a 10-second timeout applies, and
+any error is swallowed so an offline device or a down server cannot delay or
+break startup. On the web target the browser also enforces CORS, so the endpoint
+must send `Access-Control-Allow-Origin` for a web build to report successfully;
+native builds are unaffected.
+
 ## Release builds
 
 The central entry point is `scripts/build-release.ps1`, which accepts
@@ -141,6 +156,7 @@ as the `Docs: Audit Store Listing, Help and README` VS Code task.
   date.
 - `lib/app_info.dart` exposes the app name, developer, package name, and build
   date shown on the Help tab, stamped in from `app_info` in `pubspec.yaml`.
+- `lib/app_data_reporter.dart` posts those values to `appdata.php` at startup.
 - `lib/help_tab.dart` contains the in-app help content.
 - `scripts/build-release.ps1` builds release targets; `scripts/bump-version.ps1`
   bumps versions; `scripts/audit-docs.ps1` checks the documentation.

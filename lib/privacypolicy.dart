@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:privacypolicy/app_info.dart';
 import 'package:privacypolicy/privacy_policy_build_date.dart';
+import 'package:privacypolicy/projects_data.dart';
 
 /// Displays the complete privacy policy as a centered list of sections.
 class PrivacyTab extends StatelessWidget {
@@ -92,6 +93,7 @@ class PrivacyTab extends StatelessWidget {
               _PrivacySectionRow(section: section),
               const SizedBox(height: 22),
             ],
+            const _ProjectsSection(),
           ],
         ),
       ),
@@ -160,6 +162,167 @@ class _PrivacySectionRow extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(section.description),
+      ],
+    );
+  }
+}
+
+/// The Projects section: apps the policy covers, read from the hosted CSV.
+///
+/// The table is fetched when the widget mounts rather than baked into the
+/// bundle, so the list stays current without shipping a new build. While it
+/// loads, and if it fails, the section still renders its heading so the policy
+/// reads continuously; the failure case offers a retry instead of an empty gap.
+class _ProjectsSection extends StatefulWidget {
+  const _ProjectsSection();
+
+  @override
+  State<_ProjectsSection> createState() => _ProjectsSectionState();
+}
+
+class _ProjectsSectionState extends State<_ProjectsSection> {
+  late Future<List<ProjectEntry>> _projects;
+
+  @override
+  void initState() {
+    super.initState();
+    _projects = fetchProjects();
+  }
+
+  void _retry() {
+    setState(() => _projects = fetchProjects());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Projects',
+          style: TextStyle(
+            color: Color(0xFF17211B),
+            fontFamily: 'Georgia',
+            fontWeight: FontWeight.w600,
+            fontSize: 19,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'This policy applies to each of the following projects, read from the '
+          'published app table.',
+        ),
+        const SizedBox(height: 12),
+        FutureBuilder<List<ProjectEntry>>(
+          future: _projects,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Loading projects...',
+                      style: TextStyle(color: Color(0xFF5F6B63)),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            if (snapshot.hasError) {
+              return _ProjectsError(onRetry: _retry);
+            }
+
+            final projects = snapshot.data ?? const <ProjectEntry>[];
+            if (projects.isEmpty) {
+              return const Text(
+                'No projects are currently listed.',
+                style: TextStyle(color: Color(0xFF5F6B63)),
+              );
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final project in projects) ...[
+                  _ProjectCard(project: project),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// One project's label/value card, matching the policy header's styling.
+class _ProjectCard extends StatelessWidget {
+  const _ProjectCard({required this.project});
+
+  final ProjectEntry project;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F7F4),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFD7E5DC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            project.appName.isEmpty ? project.packageName : project.appName,
+            style: const TextStyle(
+              fontFamily: 'Georgia',
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
+              color: Color(0xFF0B2B20),
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final field in project.fields)
+            _PolicyMetaLine(label: field.label, value: field.value),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown when the CSV cannot be loaded, with a way to try again.
+class _ProjectsError extends StatelessWidget {
+  const _ProjectsError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'The project list could not be loaded. Check your connection and try '
+          'again.',
+          style: TextStyle(color: Color(0xFF8A4B2F)),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh, size: 18),
+          label: const Text('Retry'),
+        ),
       ],
     );
   }
