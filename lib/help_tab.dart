@@ -111,7 +111,7 @@ class _AppDataCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'App data',
+            appDisplayName,
             style: TextStyle(
               fontFamily: 'Georgia',
               fontWeight: FontWeight.w600,
@@ -120,10 +120,9 @@ class _AppDataCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          const _AppDataRow(label: 'App name', value: appDisplayName),
           const _AppDataRow(label: 'Developer', value: appDeveloper),
-          const _AppDataRow(label: 'Package name', value: appPackageName),
-          _AppDataRow(label: 'Build date', value: appBuildDate),
+          const _AppDataRow(label: 'Package Name', value: appPackageName),
+          _AppDataRow(label: 'Build Date', value: appBuildDate),
         ],
       ),
     );

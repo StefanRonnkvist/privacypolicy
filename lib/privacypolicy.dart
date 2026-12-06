@@ -71,7 +71,7 @@ class PrivacyTab extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Privacy Policy and Warranty for StefanRonnkvist.com',
+              'Privacy Policy and Warranty\nfor StefanRonnkvist.com',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontFamily: 'Georgia',
                 fontWeight: FontWeight.w600,

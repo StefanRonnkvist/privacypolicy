@@ -4,7 +4,7 @@ A Flutter app that presents the privacy policy and warranty information for
 StefanRonnkvist.com. The policy is bundled with the app, works offline, and
 requires no account or sign-in.
 
-Current version: `0.1.13+17`.
+Current version: `0.1.13+19`.
 
 ## Features
 
