@@ -1,4 +1,4 @@
-package com.example.privacypolicy
+package com.stefanronnkvist.privacypolicy
 
 import io.flutter.embedding.android.FlutterActivity
 

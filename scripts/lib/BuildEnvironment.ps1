@@ -42,7 +42,7 @@ function Get-AppInfo {
     $info = @{
         DisplayName = 'Privacy Policy'
         Developer   = 'Stefan Ronnkvist'
-        PackageName = 'com.example.privacypolicy'
+        PackageName = 'com.stefanronnkvist.privacypolicy'
     }
 
     $pubspecPath = Join-Path $script:ProjectRoot 'pubspec.yaml'

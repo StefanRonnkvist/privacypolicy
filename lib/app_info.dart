@@ -15,7 +15,7 @@ const appDisplayName = String.fromEnvironment(
 /// The package name the app is installed under.
 const appPackageName = String.fromEnvironment(
   'PACKAGE_NAME',
-  defaultValue: 'com.example.privacypolicy',
+  defaultValue: 'com.stefanronnkvist.privacypolicy',
 );
 
 /// The developer credited in the app's own data.

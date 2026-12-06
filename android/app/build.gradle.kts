@@ -11,7 +11,7 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.example.privacypolicy"
+    namespace = "com.stefanronnkvist.privacypolicy"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,8 +21,9 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.privacypolicy"
+        // A unique application ID is required for a store submission; com.example
+        // package names are rejected by Google Play.
+        applicationId = "com.stefanronnkvist.privacypolicy"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

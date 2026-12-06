@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:privacypolicy/app_info.dart';
 import 'package:privacypolicy/privacy_policy_build_date.dart';
 
 /// Displays the complete privacy policy as a centered list of sections.
@@ -71,7 +72,7 @@ class PrivacyTab extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Privacy Policy and Warranty\nfor StefanRonnkvist.com',
+              'Privacy Policy and Warranty',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontFamily: 'Georgia',
                 fontWeight: FontWeight.w600,
@@ -79,9 +80,12 @@ class PrivacyTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              'Effective Date: $privacyPolicyEffectiveDate',
-              style: const TextStyle(color: Color(0xFF5F6B63), fontSize: 13),
+            _PolicyMetaLine(label: 'Developer', value: appDeveloper),
+            _PolicyMetaLine(label: 'App Name', value: appDisplayName),
+            _PolicyMetaLine(label: 'Package Name', value: appPackageName),
+            _PolicyMetaLine(
+              label: 'Effective Date',
+              value: privacyPolicyEffectiveDate,
             ),
             const SizedBox(height: 28),
             for (final section in sections) ...[
@@ -101,6 +105,36 @@ class PrivacySection {
 
   final String title;
   final String description;
+}
+
+/// One `Label: value` line in the policy's header block.
+///
+/// Values come from the build-stamped app identity, so the policy header
+/// always names the same build the Help tab's app-data card describes.
+class _PolicyMetaLine extends StatelessWidget {
+  const _PolicyMetaLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label: ',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            TextSpan(text: value),
+          ],
+        ),
+        style: const TextStyle(color: Color(0xFF5F6B63), fontSize: 13),
+      ),
+    );
+  }
 }
 
 /// Renders a single policy heading and its explanatory text.

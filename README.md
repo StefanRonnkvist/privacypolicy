@@ -4,7 +4,7 @@ A Flutter app that presents the privacy policy and warranty information for
 StefanRonnkvist.com. The policy is bundled with the app, works offline, and
 requires no account or sign-in.
 
-Current version: `0.1.13+19`.
+Current version: `0.1.13+20`.
 
 ## Features
 
@@ -108,12 +108,14 @@ Release version values are maintained in `pubspec.yaml` and bumped by
 `scripts/bump-version.ps1`. The MSIX version in `msix_config` must remain a
 four-part equivalent of the Flutter package version.
 
-### Before publishing under your own identity
+### App identity
 
 The `applicationId`, iOS bundle identifier, macOS bundle identifier, and Linux
-application ID are still the Flutter defaults (`com.example.privacypolicy`),
-and the Android launcher label is `privacypolicy`. Set these to your own values
-before a store submission.
+application ID are all `com.stefanronnkvist.privacypolicy`, matching
+`app_info.package_name` in `pubspec.yaml`. The Android launcher label is still
+the template default `privacypolicy`; set a display label in
+`android/app/src/main/AndroidManifest.xml` before a store submission if you want
+the launcher to read "Privacy Policy".
 
 ## Documentation check
 
