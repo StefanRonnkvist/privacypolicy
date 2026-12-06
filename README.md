@@ -4,7 +4,7 @@ A Flutter app that presents the privacy policy and warranty information for
 StefanRonnkvist.com. The policy is bundled with the app, works offline, and
 requires no account or sign-in.
 
-Current version: `0.1.13+14`.
+Current version: `0.1.13+17`.
 
 ## Features
 
@@ -64,6 +64,16 @@ the hosted copy. `scripts/lib/BuildEnvironment.ps1` computes the date once and
 every build script passes it as `--dart-define=BUILD_DATE=MM/dd/yyyy`; the app
 reads it in `lib/privacy_policy_build_date.dart`. Builds started any other way
 fall back to the current date at run time.
+
+## App data shown in the Help tab
+
+The Help tab's **App data** card shows the app name, developer, package name,
+and build date. None of these are hard-coded in the UI: the build scripts read
+the `app_info` block in `pubspec.yaml` and the Android `applicationId`, then pass
+them as `--dart-define` values that `lib/app_info.dart` exposes. To change what
+the card shows, edit `app_info` in `pubspec.yaml` (and `applicationId` in
+`android/app/build.gradle.kts` for the package name). The build date is the same
+stamp the policy carries.
 
 ## Release builds
 
@@ -127,6 +137,8 @@ as the `Docs: Audit Store Listing, Help and README` VS Code task.
 - `lib/privacypolicy.dart` owns the displayed policy content and layout.
 - `lib/privacy_policy_build_date.dart` resolves the build-stamped effective
   date.
+- `lib/app_info.dart` exposes the app name, developer, package name, and build
+  date shown on the Help tab, stamped in from `app_info` in `pubspec.yaml`.
 - `lib/help_tab.dart` contains the in-app help content.
 - `scripts/build-release.ps1` builds release targets; `scripts/bump-version.ps1`
   bumps versions; `scripts/audit-docs.ps1` checks the documentation.

@@ -12,19 +12,20 @@ $ErrorActionPreference = 'Stop'
 Add-BuildToolsToPath
 Set-Location $script:ProjectRoot
 
-# Every release stamps the policy's effective date with the build date, on every
-# platform, because the app is the same policy the hosted site publishes.
-$buildDateArgument = New-BuildDateArgument
+# Every release stamps the policy's effective date with the build date and
+# embeds the app's identity, on every platform, because the app is the same
+# policy the hosted site publishes.
+$appDefineArguments = New-AppDefineArguments
 Write-Host "Policy effective date: $(Get-BuildDate)"
 
 $buildFunctions = [ordered]@{
-    apk       = { Invoke-Flutter -Arguments @('build', 'apk', '--release', $buildDateArgument) }
-    appbundle = { Invoke-Flutter -Arguments @('build', 'appbundle', '--release', $buildDateArgument) }
-    web       = { Invoke-Flutter -Arguments @('build', 'web', '--release', $buildDateArgument) }
+    apk       = { Invoke-Flutter -Arguments (@('build', 'apk', '--release') + $appDefineArguments) }
+    appbundle = { Invoke-Flutter -Arguments (@('build', 'appbundle', '--release') + $appDefineArguments) }
+    web       = { Invoke-Flutter -Arguments (@('build', 'web', '--release') + $appDefineArguments) }
     windows   = {
         # The Windows runner keeps a locked output folder; clear it up front.
         Reset-ProjectPaths -ProjectRoot $script:ProjectRoot -RelativePaths @('build\windows')
-        Invoke-Flutter -Arguments @('build', 'windows', '--release', $buildDateArgument)
+        Invoke-Flutter -Arguments (@('build', 'windows', '--release') + $appDefineArguments)
     }
     msix      = { Invoke-Flutter -Arguments @('run', 'msix:create', '--build-windows=false') }
 }

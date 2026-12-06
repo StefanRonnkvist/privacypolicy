@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:privacypolicy/app_info.dart';
 
 /// Explains the app's purpose and how to read the included policy.
 class HelpTab extends StatelessWidget {
@@ -75,6 +76,8 @@ class HelpTab extends StatelessWidget {
               'A quick guide to the policy viewer and the document it shows.',
               style: TextStyle(color: Color(0xFF5F6B63)),
             ),
+            const SizedBox(height: 20),
+            const _AppDataCard(),
             const SizedBox(height: 28),
             for (final section in _sections) ...[
               _HelpSection(
@@ -86,6 +89,81 @@ class HelpTab extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _AppDataCard extends StatelessWidget {
+  const _AppDataCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F7F4),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFD7E5DC)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'App data',
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
+              color: Color(0xFF0B2B20),
+            ),
+          ),
+          const SizedBox(height: 10),
+          const _AppDataRow(label: 'App name', value: appDisplayName),
+          const _AppDataRow(label: 'Developer', value: appDeveloper),
+          const _AppDataRow(label: 'Package name', value: appPackageName),
+          _AppDataRow(label: 'Build date', value: appBuildDate),
+        ],
+      ),
+    );
+  }
+}
+
+/// One label/value pair inside the app-data card.
+class _AppDataRow extends StatelessWidget {
+  const _AppDataRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFF5F6B63),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SelectableText(
+              value,
+              style: const TextStyle(
+                color: Color(0xFF0B2B20),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

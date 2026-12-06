@@ -136,7 +136,7 @@ function Invoke-AndroidBuild {
     )
 
     Write-Host "Building release $SubCommand..."
-    Invoke-Flutter -Arguments @('build', $SubCommand, '--release', (New-BuildDateArgument))
+    Invoke-Flutter -Arguments (@('build', $SubCommand, '--release') + (New-AppDefineArguments))
 
     $candidates = @(
         $OutputRelativePaths | ForEach-Object {
