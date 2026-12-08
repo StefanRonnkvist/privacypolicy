@@ -4,15 +4,17 @@ A Flutter app that presents the privacy policy and warranty information for
 StefanRonnkvist.com. The policy is bundled with the app, works offline, and
 requires no account or sign-in.
 
-Current version: `0.1.13+23`.
+Current version: `0.1.13+26`.
 
 ## Features
 
 - Focused, scrollable policy covering information collection, local-only data
   storage, information use and sharing, third-party services, the covered apps,
   the warranty disclaimer, and policy changes
+- Single-point updates: policy text is dynamically fetched from `stefanronnkvist.com/privacy text.txt` so all apps stay current from a single point of update
+- Complete offline capability with bundled fallbacks when offline or unreachable
 - Every covered app listed with its `com.stefanronnkvist.*` package name
-- Effective date stamped at build time and shown with the document
+- Effective date stamped at build time and shown in the Help tab and project cards
 - Help tab explaining navigation, covered apps, privacy at a glance, and how
   the effective date is kept current
 - Responsive, width-constrained layout for phones and larger displays
@@ -80,8 +82,8 @@ stamp the policy carries.
 At startup the app POSTs its identity to `https://stefanronnkvist.com/appdata.php`
 (`PrivacyKit.reportAppData()` in `lib/privacy_kit.dart`, called once from `main()`). The request is
 `application/x-www-form-urlencoded` with four fields: `developer`, `appName`,
-`packageName`, and `buildDate` — the same build-stamped values the Policy header
-and Help card display. The endpoint requires `developer`, `appName`, and
+`packageName`, and `buildDate` — the same build-stamped values the
+Help card displays. The endpoint requires `developer`, `appName`, and
 `packageName` and returns 400 without them.
 
 The post is fire-and-forget: it is not awaited, a 10-second timeout applies, and
@@ -89,6 +91,13 @@ any error is swallowed so an offline device or a down server cannot delay or
 break startup. On the web target the browser also enforces CORS, so the endpoint
 must send `Access-Control-Allow-Origin` for a web build to report successfully;
 native builds are unaffected.
+
+## Single-point privacy policy text updates
+
+The privacy policy text is hosted at `https://stefanronnkvist.com/privacy%20text.txt`, allowing single-point updates across all applications using `PrivacyKit`:
+- The app fetches the latest policy text dynamically from `https://stefanronnkvist.com/privacy%20text.txt`.
+- On Web, it supports same-origin relative fetch (`privacy%20text.txt`).
+- When offline or when the server cannot be reached, it falls back to the bundled asset (`assets/privacy_text.txt`) and in-memory definitions, ensuring immediate rendering and reliable offline access.
 
 ## Release builds
 
@@ -153,9 +162,11 @@ as the `Docs: Audit Store Listing, Help and README` VS Code task.
   destination at `PrivacyKit.screen()`.
 - `lib/privacy_kit.dart` is the whole privacy feature in one portable file: the
   build-stamped identity, the startup app-data report, the hosted CSV project
-  table, and the Policy and Help screens. It is designed to be copied into
-  another Flutter app; the header comment lists the requirements and the two
-  entry points (`PrivacyKit.reportAppData()` and `PrivacyKit.screen()`).
+  table, the hosted privacy policy text, and the Policy and Help screens. It is designed to be copied into
+  another Flutter app; the header comment lists the requirements and the
+  entry points (`PrivacyKit.reportAppData()`, `PrivacyKit.fetchDocument()`, and `PrivacyKit.screen()`).
+- `test/privacy_kit_test.dart` provides unit and widget tests covering document
+  parsing, single-point updates, fallbacks, widget rendering, and entry points.
 - `scripts/build-release.ps1` builds release targets; `scripts/bump-version.ps1`
   bumps versions; `scripts/audit-docs.ps1` checks the documentation.
 - `tool/` holds the Android-only release script, the Windows run helper, and

@@ -1,4 +1,4 @@
-troparam(
+param(
     [int]$PatchIncrement = 1,
     [switch]$NoGit
 )
