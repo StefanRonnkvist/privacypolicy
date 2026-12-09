@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -40,22 +42,19 @@ This policy may be updated periodically. Any changes will be shown on this page 
       expect(doc.sections[7].title, 'Policy Changes');
     });
 
-    test('falls back to default sections on empty input', () {
-      final doc = parsePrivacyDocument('');
-      expect(doc.title, 'Privacy Policy and Warranty');
-      expect(doc.sections.length, privacyPolicySections.length);
-      expect(doc.sections[0].title, 'Information Collection');
-    });
-
-    test('parses fallbackPrivacyText constant properly', () {
-      final doc = parsePrivacyDocument(fallbackPrivacyText);
-      expect(doc.title, 'Privacy Policy and Warranty');
-      expect(doc.sections.length, 8);
-      expect(doc.sections[0].title, 'Projects');
+    test('rejects empty input instead of supplying fallback sections', () {
+      expect(() => parsePrivacyDocument(''), throwsFormatException);
     });
   });
 
   group('fetchPrivacyDocument', () {
+    test('uses the hosted policy text endpoint', () {
+      expect(
+        privacyTextUrl,
+        'https://privacy.stefanronnkvist.com/privacy_text.txt',
+      );
+    });
+
     test(
       'successfully fetches and parses remote document with mock client',
       () async {
@@ -79,29 +78,15 @@ This policy may be updated periodically. Any changes will be shown on this page 
       },
     );
 
-    test('falls back gracefully on network error', () async {
+    test('reports an error when hosted policy data cannot be loaded', () async {
       final client = MockClient((request) async {
         return http.Response('Internal Server Error', 500);
       });
 
-      final doc = await fetchPrivacyDocument(client: client);
-      expect(doc.title, 'Privacy Policy and Warranty');
-      expect(doc.sections.isNotEmpty, isTrue);
-    });
-
-    test('fetches live privacy text from endpoint', () async {
-      final client = http.Client();
-      try {
-        final doc = await fetchPrivacyDocument(client: client);
-        expect(doc.title, 'Privacy Policy and Warranty');
-        expect(doc.sections.any((s) => s.title == 'Projects'), isTrue);
-        expect(
-          doc.sections.any((s) => s.title == 'Information Collection'),
-          isTrue,
-        );
-      } finally {
-        client.close();
-      }
+      await expectLater(
+        fetchPrivacyDocument(client: client),
+        throwsA(isA<StateError>()),
+      );
     });
   });
 
@@ -127,9 +112,7 @@ This policy may be updated periodically. Any changes will be shown on this page 
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: PrivacyTab(
-                documentFuture: Future.value(mockDoc),
-              ),
+              child: PrivacyTab(documentFuture: Future.value(mockDoc)),
             ),
           ),
         ),
@@ -143,6 +126,27 @@ This policy may be updated periodically. Any changes will be shown on this page 
       expect(find.text('Mock Section'), findsOneWidget);
       expect(find.text('Mock section body'), findsOneWidget);
     });
+
+    testWidgets('shows a load error when the document future fails', (
+      tester,
+    ) async {
+      final documentCompleter = Completer<PrivacyDocument>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PrivacyTab(documentFuture: documentCompleter.future),
+          ),
+        ),
+      );
+      documentCompleter.completeError(StateError('network error'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('The privacy policy could not be loaded.'),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+    });
   });
 
   group('PrivacyKit entry points', () {
@@ -150,18 +154,6 @@ This policy may be updated periodically. Any changes will be shown on this page 
       expect(PrivacyKit.screen(), isA<Widget>());
       expect(PrivacyKit.policyTab(), isA<Widget>());
       expect(PrivacyKit.helpTab(), isA<Widget>());
-    });
-
-    test('PrivacyKit.fetchDocument delegates correctly', () async {
-      final doc = await PrivacyKit.fetchDocument();
-      expect(doc.title, isNotEmpty);
-      expect(doc.sections, isNotEmpty);
-    });
-
-    test('PrivacyKit.fetchProjectList delegates correctly', () async {
-      final projects = await PrivacyKit.fetchProjectList();
-      expect(projects, isNotEmpty);
-      expect(projects.first.appName, isNotEmpty);
     });
   });
 }

@@ -37,8 +37,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
@@ -138,29 +136,8 @@ Future<bool> postAppData({http.Client? client}) async {
 /// all applications using PrivacyKit.
 const privacyTextUrl = String.fromEnvironment(
   'PRIVACY_TEXT_URL',
-  defaultValue: 'https://stefanronnkvist.com/privacy%20text.txt',
+  defaultValue: 'https://privacy.stefanronnkvist.com/privacy_text.txt',
 );
-
-/// Bundled fallback privacy policy text used when network fetch fails (offline,
-/// network error, or browser CORS on Web).
-const fallbackPrivacyText = '''<title>Privacy Policy and Warranty</title>
-<title>Projects</title><description>
-This policy applies to each of the following projects, read from the published app</description> 
-<title>Information Collection</title><description>
-This website may collect information that you provide directly, such as your name, email address, and the contents of messages you send through a contact form.</description>
-<title>Data Storage</title><description>
-All storage is local to your device. Nothing is stored remotely, and no data is uploaded to a server or any cloud service.</description>
-<title>How Information Is Used</title><description>
-Information you provide is used to respond to inquiries, maintain the website, and improve its content and functionality.</description>
-<title>Information Sharing</title><description>
-Personal information is not sold or rented. It may be disclosed when required by law or when necessary to protect the website and its users.</description>
-<title>Third-Party Services</title><description>
-No third-party services are used. Because no third-party services are involved, no data is collected by or shared with third parties.</description>
-<title>Warranty Disclaimer</title><description>
-The website and its content are provided as is, without warranties of any kind. Availability, accuracy, and fitness for a particular purpose are not guaranteed.</description>
-<title>Policy Changes</title><description>
-This policy may be updated periodically. Any changes will be shown on this page with a revised effective date.</description>
-''';
 
 /// Resolves a URL string that may contain unencoded spaces or shorthand domains.
 Uri _resolveUrl(String url) {
@@ -177,10 +154,7 @@ Uri _resolveUrl(String url) {
 
 /// A parsed privacy policy document with a title and list of sections.
 class PrivacyDocument {
-  const PrivacyDocument({
-    required this.title,
-    required this.sections,
-  });
+  const PrivacyDocument({required this.title, required this.sections});
 
   /// The document's main title, e.g. "Privacy Policy and Warranty".
   final String title;
@@ -199,10 +173,7 @@ PrivacyDocument parsePrivacyDocument(String rawText) {
   );
   final matches = sectionRegex.allMatches(text).toList();
   if (matches.isEmpty) {
-    return const PrivacyDocument(
-      title: 'Privacy Policy and Warranty',
-      sections: privacyPolicySections,
-    );
+    throw const FormatException('Privacy policy data is invalid or empty.');
   }
 
   String docTitle = 'Privacy Policy and Warranty';
@@ -226,85 +197,44 @@ PrivacyDocument parsePrivacyDocument(String rawText) {
   }
 
   if (sections.isEmpty) {
-    return PrivacyDocument(title: docTitle, sections: privacyPolicySections);
+    throw const FormatException('Privacy policy data is invalid or empty.');
   }
 
   return PrivacyDocument(title: docTitle, sections: sections);
 }
 
 /// Downloads and parses [privacyTextUrl].
-///
-/// Falls back to local asset data or embedded policy text if the network
-/// request fails (such as when the device is offline or when the browser
-/// enforces CORS restrictions on the web target).
 Future<PrivacyDocument> fetchPrivacyDocument({http.Client? client}) async {
   final text = await _fetchTextResource(
     primaryUri: _resolveUrl(privacyTextUrl),
-    relativeWebPath: 'privacy%20text.txt',
-    assetPath: 'assets/privacy_text.txt',
-    inMemoryFallback: fallbackPrivacyText,
     client: client,
   );
   return parsePrivacyDocument(text);
 }
 
-/// Fetches a text resource from a remote URL with web relative, bundled asset,
-/// and in-memory fallbacks.
+/// Fetches a text resource from its hosted URL, without local fallback data.
 Future<String> _fetchTextResource({
   required Uri primaryUri,
-  required String relativeWebPath,
-  required String assetPath,
-  required String inMemoryFallback,
   http.Client? client,
 }) async {
-  // 1. Attempt live network fetch first.
   final httpClient = client ?? http.Client();
   try {
     final response = await httpClient
         .get(primaryUri)
         .timeout(const Duration(seconds: 10));
-
     if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
       final text = utf8.decode(response.bodyBytes, allowMalformed: true);
       if (text.trim().isNotEmpty) return text;
     }
-  } catch (_) {
-    // Network fetch failed (offline, timeout, or Web CORS). Proceed to fallbacks.
+    throw StateError(
+      'The server returned no data (HTTP ${response.statusCode}).',
+    );
+  } catch (error) {
+    if (error is StateError) rethrow;
+    throw StateError('The data could not be loaded.');
   } finally {
     if (client == null) httpClient.close();
   }
-
-  // 2. On Web, try same-origin relative fetch.
-  if (kIsWeb) {
-    final webClient = client ?? http.Client();
-    try {
-      final relativeUri = Uri.base.resolve(relativeWebPath);
-      final response = await webClient
-          .get(relativeUri)
-          .timeout(const Duration(seconds: 5));
-      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
-        final text = utf8.decode(response.bodyBytes, allowMalformed: true);
-        if (text.trim().isNotEmpty) return text;
-      }
-    } catch (_) {
-      // Relative fetch failed or not on web server; proceed to asset fallback.
-    } finally {
-      if (client == null) webClient.close();
-    }
-  }
-
-  // 3. Attempt to load from bundled assets.
-  try {
-    final assetData = await rootBundle
-        .loadString(assetPath)
-        .timeout(const Duration(seconds: 2));
-    if (assetData.trim().isNotEmpty) return assetData;
-  } catch (_) {
-    // Asset missing, unreadable, or timed out; proceed to embedded fallback.
-  }
-
-  // 4. In-memory embedded fallback guarantees offline display on every platform.
-  return inMemoryFallback;
 }
 
 // =============================================================================
@@ -313,11 +243,6 @@ Future<String> _fetchTextResource({
 
 /// The hosted table of apps this policy covers, published as CSV.
 const projectsCsvUrl = 'https://stefanronnkvist.com/appdata.csv';
-
-/// Bundled fallback project data used when network fetch fails (offline,
-/// network error, or browser CORS on Web).
-const fallbackProjectsCsv = '''"Stefan Ronnkvist","Privacy Policy",com.stefanronnkvist.privacypolicy,12/08/2026
-''';
 
 /// One row of [projectsCsvUrl]: an app the policy applies to.
 class ProjectEntry {
@@ -343,19 +268,16 @@ class ProjectEntry {
 }
 
 /// Downloads and parses [projectsCsvUrl].
-///
-/// Falls back to local asset data or embedded project definitions if the network
-/// request fails (such as when the device is offline or when the browser
-/// enforces CORS restrictions on the web target).
 Future<List<ProjectEntry>> fetchProjects({http.Client? client}) async {
   final text = await _fetchTextResource(
     primaryUri: Uri.parse(projectsCsvUrl),
-    relativeWebPath: 'appdata.csv',
-    assetPath: 'assets/appdata.csv',
-    inMemoryFallback: fallbackProjectsCsv,
     client: client,
   );
-  return parseProjectsCsvString(text);
+  final projects = parseProjectsCsvString(text);
+  if (projects.isEmpty) {
+    throw const FormatException('The project list contains no data rows.');
+  }
+  return projects;
 }
 
 /// Parses CSV [text] into [ProjectEntry] rows.
@@ -467,55 +389,6 @@ class PrivacySection {
   final String description;
 }
 
-/// The policy body, in display order.
-const privacyPolicySections = <PrivacySection>[
-  PrivacySection(
-    title: 'Information Collection',
-    description:
-        'This website may collect information that you provide directly, '
-        'such as your name, email address, and the contents of messages you '
-        'send through a contact form.',
-  ),
-  PrivacySection(
-    title: 'Data Storage',
-    description:
-        'All storage is local to your device. Nothing is stored remotely, '
-        'and no data is uploaded to a server or any cloud service.',
-  ),
-  PrivacySection(
-    title: 'How Information Is Used',
-    description:
-        'Information you provide is used to respond to inquiries, maintain '
-        'the website, and improve its content and functionality.',
-  ),
-  PrivacySection(
-    title: 'Information Sharing',
-    description:
-        'Personal information is not sold or rented. It may be disclosed '
-        'when required by law or when necessary to protect the website and '
-        'its users.',
-  ),
-  PrivacySection(
-    title: 'Third-Party Services',
-    description:
-        'No third-party services are used. Because no third-party services '
-        'are involved, no data is collected by or shared with third parties.',
-  ),
-  PrivacySection(
-    title: 'Warranty Disclaimer',
-    description:
-        'The website and its content are provided as is, without warranties '
-        'of any kind. Availability, accuracy, and fitness for a particular '
-        'purpose are not guaranteed.',
-  ),
-  PrivacySection(
-    title: 'Policy Changes',
-    description:
-        'This policy may be updated periodically. Any changes will be shown '
-        'on this page with a revised effective date.',
-  ),
-];
-
 // =============================================================================
 // 7. Help content
 // =============================================================================
@@ -559,8 +432,8 @@ const privacyHelpSections = <({IconData icon, String title, String body})>[
     title: 'Single-point updates',
     body:
         'Policy text is dynamically synchronized from a central source '
-        '(stefanronnkvist.com/privacy text.txt). When updates are published, '
-        'all apps display the latest text automatically without needing a new release.',
+        '(privacy.stefanronnkvist.com/privacy_text.txt). When updates are '
+        'published, all apps display the latest text automatically without a new release.',
   ),
   (
     icon: Icons.update_outlined,
@@ -574,8 +447,8 @@ const privacyHelpSections = <({IconData icon, String title, String body})>[
     icon: Icons.lock_outline,
     title: 'Access',
     body:
-        'No account or sign-in is required. The policy and help text are '
-        'bundled with the installed app and work offline.',
+        'No account or sign-in is required. The policy text and project list '
+        'are loaded from the hosted source and require an internet connection.',
   ),
 ];
 
@@ -593,7 +466,7 @@ bool _isProjectsSection(String title) {
 }
 
 /// Displays the complete privacy policy, fetched from [privacyTextUrl] to allow
-/// single-point updates across all apps, with offline fallback.
+/// single-point updates across all apps.
 class PrivacyTab extends StatefulWidget {
   const PrivacyTab({super.key, this.documentFuture});
 
@@ -610,6 +483,10 @@ class _PrivacyTabState extends State<PrivacyTab> {
   void initState() {
     super.initState();
     _documentFuture = widget.documentFuture ?? fetchPrivacyDocument();
+  }
+
+  void _retry() {
+    setState(() => _documentFuture = fetchPrivacyDocument());
   }
 
   @override
@@ -635,10 +512,17 @@ class _PrivacyTabState extends State<PrivacyTab> {
           ),
           child: FutureBuilder<PrivacyDocument>(
             future: _documentFuture,
-            initialData: parsePrivacyDocument(fallbackPrivacyText),
             builder: (context, snapshot) {
-              final doc =
-                  snapshot.data ?? parsePrivacyDocument(fallbackPrivacyText);
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError || !snapshot.hasData) {
+                return _LoadError(
+                  message: 'The privacy policy could not be loaded.',
+                  onRetry: _retry,
+                );
+              }
+              final doc = snapshot.data!;
               final sections = doc.sections;
               final hasProjectsSection = sections.any(
                 (s) => _isProjectsSection(s.title),
@@ -818,7 +702,11 @@ class _ProjectsSectionState extends State<_ProjectsSection> {
             }
 
             if (snapshot.hasError) {
-              return _ProjectsError(onRetry: _retry);
+              return _LoadError(
+                message:
+                    'The project list could not be loaded. Check your connection and try again.',
+                onRetry: _retry,
+              );
             }
 
             final projects = snapshot.data ?? const <ProjectEntry>[];
@@ -882,10 +770,11 @@ class _ProjectCard extends StatelessWidget {
   }
 }
 
-/// Shown when the CSV cannot be loaded, with a way to try again.
-class _ProjectsError extends StatelessWidget {
-  const _ProjectsError({required this.onRetry});
+/// Shown when hosted data cannot be loaded, with a way to try again.
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.message, required this.onRetry});
 
+  final String message;
   final VoidCallback onRetry;
 
   @override
@@ -893,11 +782,7 @@ class _ProjectsError extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'The project list could not be loaded. Check your connection and try '
-          'again.',
-          style: TextStyle(color: Color(0xFF8A4B2F)),
-        ),
+        Text(message, style: const TextStyle(color: Color(0xFF8A4B2F))),
         const SizedBox(height: 8),
         TextButton.icon(
           onPressed: onRetry,
@@ -1084,7 +969,7 @@ abstract final class PrivacyKit {
   /// returned future is intentionally not awaited so startup never waits on it.
   static Future<bool> reportAppData() => postAppData();
 
-  /// Fetches the privacy policy document from [privacyTextUrl] (with fallbacks).
+  /// Fetches the privacy policy document from [privacyTextUrl].
   static Future<PrivacyDocument> fetchDocument({http.Client? client}) =>
       fetchPrivacyDocument(client: client);
 
