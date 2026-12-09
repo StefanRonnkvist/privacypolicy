@@ -99,6 +99,14 @@ This policy may be updated periodically. Any changes will be shown on this page 
       expect(document.sections.single.title, 'Projects');
     });
 
+    test('falls back to bundled policy when the website request fails', () async {
+      final client = MockClient((_) async => http.Response('not found', 404));
+
+      final document = await fetchPrivacyDocument(client: client);
+      expect(document.title, 'Privacy Policy and Warranty');
+      expect(document.sections, isNotEmpty);
+    });
+
     test('loads and parses project CSV from the website', () async {
       final client = MockClient((request) async {
         expect(

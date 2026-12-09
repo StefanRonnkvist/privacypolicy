@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 const _privacyDocumentUri =
@@ -58,20 +59,27 @@ PrivacyDocument parsePrivacyDocument(String rawText) {
   return PrivacyDocument(title: title, sections: sections);
 }
 
-/// Loads the policy from StefanRonnkvist.com.
+/// Loads the policy from StefanRonnkvist.com, falling back to the bundled copy.
 Future<PrivacyDocument> fetchPrivacyDocument({http.Client? client}) async {
   final requestClient = client ?? http.Client();
   try {
-    final response = await requestClient
-        .get(Uri.parse(_privacyDocumentUri))
-        .timeout(const Duration(seconds: 20));
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw http.ClientException(
-        'Failed to load privacy policy (HTTP ${response.statusCode}).',
-        Uri.parse(_privacyDocumentUri),
+    try {
+      final response = await requestClient
+          .get(Uri.parse(_privacyDocumentUri))
+          .timeout(const Duration(seconds: 20));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw http.ClientException(
+          'Failed to load privacy policy (HTTP ${response.statusCode}).',
+          Uri.parse(_privacyDocumentUri),
+        );
+      }
+      return parsePrivacyDocument(response.body);
+    } catch (_) {
+      final bundledText = await rootBundle.loadString(
+        'assets/privacy_text.txt',
       );
+      return parsePrivacyDocument(bundledText);
     }
-    return parsePrivacyDocument(response.body);
   } finally {
     if (client == null) requestClient.close();
   }

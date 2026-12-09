@@ -24,9 +24,10 @@ class HelpTab extends StatelessWidget {
     _HelpSection(
       title: 'Internet access',
       body:
-          'The policy and project data are downloaded from '
-          'StefanRonnkvist.com. An internet connection is required to load them; '
-          'no account or sign-in is required.',
+          'The app requests policy and project data from StefanRonnkvist.com. '
+          'The policy remains available from a bundled copy when offline; '
+          'project data requires an internet connection. No account or sign-in '
+          'is required.',
       icon: Icons.offline_bolt_outlined,
     ),
     _HelpSection(

@@ -15,7 +15,7 @@ Current version: `0.1.19+32`.
 - Project cards populated from the website's `appdata.csv`, including app,
   developer, package, and build-date details
 - Policy and project data are fetched online from StefanRonnkvist.com
-- Clear loading, retry, and missing/empty project-data states
+- Bundled policy fallback and clear loading, retry, and missing/empty project-data states
 - Responsive layout for phones and larger displays
 - Animated launch screen (fade, scale, and pulse effects driven by a single
   animation controller)
@@ -59,10 +59,10 @@ flutter run -d chrome
 
 ## Remote content
 
-`assets/privacy_text.txt` contains the tagged policy document. `assets/appdata.csv`
-contains the project directory with `developer`, `app_name`, `package_name`, and
-`build_date` columns. Both files are fetched from the website and require an internet connection. The Help tab explains navigation, offline access, and troubleshooting;
-missing or empty project data is shown in Projects with a retry action.
+The app requests `privacy_text.txt` and `appdata.csv` from
+`https://stefanronnkvist.com/`. The CSV contains `developer`, `app_name`,
+`package_name`, and `build_date` columns. A bundled policy copy is used if the
+remote policy request fails; project data requires an internet connection.
 
 ## Release builds
 
