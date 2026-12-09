@@ -1,7 +1,7 @@
 name: privacypolicy
 description: "Read the StefanRonnkvist.com privacy policy, warranty terms, and covered package list with single-point hosted updates."
 publish_to: 'none'
-version: 0.1.15+28
+version: 0.1.17+30
 
 environment:
   sdk: ^3.12.2
@@ -25,7 +25,7 @@ flutter:
     - assets/appdata.csv
     - assets/privacy_text.txt
 msix_config:
-  msix_version: 0.1.15.28
+  msix_version: 0.1.17.30
 
 # The app's own identity, shown on the Help tab and stamped in by the build
 # scripts in scripts/. Keep package_name equal to the Android applicationId.

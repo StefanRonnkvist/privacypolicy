@@ -316,18 +316,7 @@ const projectsCsvUrl = 'https://stefanronnkvist.com/appdata.csv';
 
 /// Bundled fallback project data used when network fetch fails (offline,
 /// network error, or browser CORS on Web).
-const fallbackProjectsCsv = '''developer,app_name,package_name,build_date
-"Stefan Ronnkvist",stefan_homepage,com.stefanronnkvist.stefanronnkvist,12/08/2026
-"Stefan Ronnkvist","Privacy Policy",com.stefanronnkvist.privacypolicy,12/08/2026
-"Stefan Ronnkvist",grammarstudy,com.stefanronnkvist.paid.grammarstudy,12/08/2026
-"Stefan Ronnkvist","Math Simple",com.stefanronnkvist.paid.mathsimple,12/08/2026
-"Stefan Ronnkvist",numberpick,com.stefanronnkvist.paid.numberpick,12/08/2026
-"Stefan Ronnkvist",airlineinvestor,com.stefanronnkvist.paid.airlineinvestor,12/08/2026
-"Stefan Ronnkvist",playpoker,com.stefanronnkvist.paid.playpoker,12/08/2026
-"Stefan Ronnkvist","Square Number",com.stefanronnkvist.paid.squarenumber,12/08/2026
-"Stefan Ronnkvist",shufflemaster,com.stefanronnkvist.paid.shufflemaster,12/08/2026
-"Stefan Ronnkvist",maintenancemanager,com.stefanronnkvist.maintenancemanager,12/08/2026
-"Stefan Ronnkvist",imageresize,com.stefanronnkvist.imageresizer,12/08/2026
+const fallbackProjectsCsv = '''"Stefan Ronnkvist","Privacy Policy",com.stefanronnkvist.privacypolicy,12/08/2026
 ''';
 
 /// One row of [projectsCsvUrl]: an app the policy applies to.
