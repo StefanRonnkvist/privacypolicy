@@ -5,10 +5,10 @@ const _ink = Color(0xFF07110E);
 const _accent = Color(0xFF43D19E);
 const _highlight = Color(0xFF7EF0C2);
 
-/// Hosts the privacy policy and supporting help content.
+/// Hosts the privacy policy screen.
 ///
-/// The screen lives in the portable `privacy_kit.dart`; this alias keeps the
-/// splash route's destination readable.
+/// The screen lives in `privacy_kit.dart`; this alias keeps the splash route's
+/// destination readable.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 

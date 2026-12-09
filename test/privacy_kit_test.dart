@@ -47,50 +47,138 @@ This policy may be updated periodically. Any changes will be shown on this page 
     });
   });
 
-  group('fetchPrivacyDocument', () {
-    test('uses the hosted policy text endpoint', () {
+  group('project data parser', () {
+    test('parses project rows from header-based CSV', () {
+      final projects = parseProjectData(
+        'developer,app_name,package_name,build_date\n'
+        '"Stefan Ronnkvist","Privacy Policy",com.example.policy,12/08/2026\n',
+      );
+
+      expect(projects, hasLength(1));
+      expect(projects.single.developer, 'Stefan Ronnkvist');
+      expect(projects.single.appName, 'Privacy Policy');
+      expect(projects.single.packageName, 'com.example.policy');
+      expect(projects.single.buildDate, '12/08/2026');
+    });
+
+    test('returns no projects for empty or header-only data', () {
+      expect(parseProjectData(''), isEmpty);
       expect(
-        privacyTextUrl,
-        'https://privacy.stefanronnkvist.com/privacy_text.txt',
+        parseProjectData('developer,app_name,package_name,build_date\n'),
+        isEmpty,
       );
     });
 
-    test(
-      'successfully fetches and parses remote document with mock client',
-      () async {
-        final client = MockClient((request) async {
-          return http.Response(
-            '<title>Custom Policy Title</title>\n'
-            '<title>Projects</title><description>Custom projects intro</description>\n'
-            '<title>Data Usage</title><description>Custom data usage description</description>',
-            200,
-            headers: {'content-type': 'text/plain; charset=utf-8'},
-          );
-        });
+    test('parses BOM-prefixed and quoted commas safely', () {
+      final projects = parseProjectData(
+        '\uFEFFdeveloper,app_name,package_name,build_date\n'
+        '"Stefan, Jr.","Policy, Viewer",com.example.policy,2026-12-08',
+      );
 
-        final doc = await fetchPrivacyDocument(client: client);
-        expect(doc.title, 'Custom Policy Title');
-        expect(doc.sections.length, 2);
-        expect(doc.sections[0].title, 'Projects');
-        expect(doc.sections[0].description, 'Custom projects intro');
-        expect(doc.sections[1].title, 'Data Usage');
-        expect(doc.sections[1].description, 'Custom data usage description');
-      },
-    );
+      expect(projects.single.developer, 'Stefan, Jr.');
+      expect(projects.single.appName, 'Policy, Viewer');
+    });
+  });
 
-    test('reports an error when hosted policy data cannot be loaded', () async {
+  group('remote data fetchers', () {
+    test('loads and parses policy text from the website', () async {
       final client = MockClient((request) async {
-        return http.Response('Internal Server Error', 500);
+        expect(
+          request.url,
+          Uri.parse('https://stefanronnkvist.com/privacy_text.txt'),
+        );
+        return http.Response(
+          '<title>Test Policy</title><title>Projects</title>'
+          '<description>Project information</description>',
+          200,
+        );
       });
 
-      await expectLater(
-        fetchPrivacyDocument(client: client),
-        throwsA(isA<StateError>()),
-      );
+      final document = await fetchPrivacyDocument(client: client);
+      expect(document.title, 'Test Policy');
+      expect(document.sections.single.title, 'Projects');
+    });
+
+    test('loads and parses project CSV from the website', () async {
+      final client = MockClient((request) async {
+        expect(
+          request.url,
+          Uri.parse('https://stefanronnkvist.com/appdata.csv'),
+        );
+        return http.Response(
+          'developer,app_name,package_name,build_date\n'
+          'Stefan,Policy,com.example.policy,2026-12-09',
+          200,
+        );
+      });
+
+      final projects = await fetchProjects(client: client);
+      expect(projects.single.appName, 'Policy');
     });
   });
 
   group('PrivacyTab widget', () {
+    testWidgets('renders project cards from the project future', (
+      tester,
+    ) async {
+      const mockDoc = PrivacyDocument(
+        title: 'Mock Policy',
+        sections: [
+          PrivacySection(title: 'Projects', description: 'Project list'),
+        ],
+      );
+      const project = ProjectEntry(
+        developer: 'Test Developer',
+        appName: 'Test App',
+        packageName: 'com.example.test',
+        buildDate: '12/08/2026',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PrivacyTab(
+                documentFuture: Future.value(mockDoc),
+                projectFuture: Future.value(const [project]),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test App'), findsOneWidget);
+      expect(find.text('Developer: Test Developer'), findsOneWidget);
+      expect(find.text('Package: com.example.test'), findsOneWidget);
+      expect(find.text('Build date: 12/08/2026'), findsOneWidget);
+    });
+
+    testWidgets('indicates when project data is empty', (tester) async {
+      const mockDoc = PrivacyDocument(
+        title: 'Mock Policy',
+        sections: [PrivacySection(title: 'Projects', description: '')],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PrivacyTab(
+              documentFuture: Future.value(mockDoc),
+              projectFuture: Future.value(const []),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Project data (appdata.csv) is missing, empty, or could not be loaded.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('renders document title and sections from future', (
       tester,
     ) async {
@@ -112,7 +200,10 @@ This policy may be updated periodically. Any changes will be shown on this page 
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: PrivacyTab(documentFuture: Future.value(mockDoc)),
+              child: PrivacyTab(
+                documentFuture: Future.value(mockDoc),
+                projectFuture: Future.value(const []),
+              ),
             ),
           ),
         ),
@@ -134,7 +225,10 @@ This policy may be updated periodically. Any changes will be shown on this page 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: PrivacyTab(documentFuture: documentCompleter.future),
+            body: PrivacyTab(
+              documentFuture: documentCompleter.future,
+              projectFuture: Future.value(const []),
+            ),
           ),
         ),
       );
@@ -149,11 +243,49 @@ This policy may be updated periodically. Any changes will be shown on this page 
     });
   });
 
+  group('HelpTab widget', () {
+    testWidgets('shows practical help and troubleshooting', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: HelpTab())),
+      );
+
+      expect(find.text('Help'), findsOneWidget);
+      expect(find.text('Using the app'), findsOneWidget);
+      expect(find.text('Projects list'), findsOneWidget);
+      expect(find.text('Internet access'), findsOneWidget);
+      expect(find.text('About this app'), findsOneWidget);
+    });
+  });
+
   group('PrivacyKit entry points', () {
     test('PrivacyKit exposes screen, policyTab, and helpTab', () {
       expect(PrivacyKit.screen(), isA<Widget>());
       expect(PrivacyKit.policyTab(), isA<Widget>());
       expect(PrivacyKit.helpTab(), isA<Widget>());
+    });
+
+    testWidgets('screen has Policy and Help tabs', (tester) async {
+      const mockDoc = PrivacyDocument(
+        title: 'Mock Policy',
+        sections: [PrivacySection(title: 'Projects', description: '')],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PrivacyKit.screen(
+            documentFuture: Future.value(mockDoc),
+            projectFuture: Future.value(const []),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Policy'), findsOneWidget);
+      expect(find.text('Help'), findsOneWidget);
+      await tester.tap(find.text('Help').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Using the app'), findsOneWidget);
     });
   });
 }

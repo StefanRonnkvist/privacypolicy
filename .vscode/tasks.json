@@ -215,8 +215,8 @@
       "problemMatcher": []
     },
     {
-      "label": "Docs: Audit Store Listing, Help and README",
-      "detail": "Checks that store_listing/, the Help tab and README.md describe the app it ships from.",
+      "label": "Docs: Audit Store Listing and README",
+      "detail": "Checks that store_listing/ and README.md describe the app it ships from.",
       "type": "shell",
       "command": "powershell",
       "args": [

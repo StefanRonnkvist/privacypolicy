@@ -1,29 +1,28 @@
 # Privacy Policy
 
-A Flutter app that presents the privacy policy and warranty information for
-StefanRonnkvist.com. The policy is bundled with the app, works offline, and
-requires no account or sign-in.
+A Flutter app for reading the StefanRonnkvist.com privacy policy, warranty
+information, and project directory. The policy and project data are fetched from
+the website; no account or sign-in is required.
 
-Current version: `0.1.13+26`.
+Current version: `0.1.19+32`.
 
 ## Features
 
-- Focused, scrollable policy covering information collection, local-only data
-  storage, information use and sharing, third-party services, the covered apps,
-  the warranty disclaimer, and policy changes
-- Single-point updates: policy text is dynamically fetched from `stefanronnkvist.com/privacy text.txt` so all apps stay current from a single point of update
-- Complete offline capability with bundled fallbacks when offline or unreachable
-- Every covered app listed with its `com.stefanronnkvist.*` package name
-- Effective date stamped at build time and shown in the Help tab and project cards
-- Help tab explaining navigation, covered apps, privacy at a glance, and how
-  the effective date is kept current
-- Responsive, width-constrained layout for phones and larger displays
+- Policy and Help tabs with scrollable, width-constrained layouts
+- Focused policy covering information collection, local-only data storage,
+  information use and sharing, third-party services, warranty terms, and policy
+  changes
+- Project cards populated from the website's `appdata.csv`, including app,
+  developer, package, and build-date details
+- Policy and project data are fetched online from StefanRonnkvist.com
+- Clear loading, retry, and missing/empty project-data states
+- Responsive layout for phones and larger displays
 - Animated launch screen (fade, scale, and pulse effects driven by a single
   animation controller)
 - Android, iOS, web, Windows, macOS, and Linux Flutter targets
 
-This app is a policy viewer. It does not generate privacy policies or provide
-legal advice.
+This app displays policy information; it does not generate privacy policies
+or provide legal advice.
 
 ## Requirements
 
@@ -56,48 +55,14 @@ flutter run -d chrome
 ```
 
 `tool/run_app.cmd` runs the Windows target with Flutter and Git added to
-`PATH`, and passes the build date through so the policy shows today's date
-during development.
+`PATH`.
 
-## Effective date
+## Remote content
 
-The policy's effective date is the date of the build that contains it, matching
-the hosted copy. `scripts/lib/BuildEnvironment.ps1` computes the date once and
-every build script passes it as `--dart-define=BUILD_DATE=MM/dd/yyyy`; the app
-reads it in `lib/privacy_kit.dart`. Builds started any other way fall back to
-the current date at run time.
-
-## App data shown in the Help tab
-
-The Help tab's **App data** card shows the app name, developer, package name,
-and build date. None of these are hard-coded in the UI: the build scripts read
-the `app_info` block in `pubspec.yaml` and the Android `applicationId`, then pass
-them as `--dart-define` values that `lib/privacy_kit.dart` exposes. To change what
-the card shows, edit `app_info` in `pubspec.yaml` (and `applicationId` in
-`android/app/build.gradle.kts` for the package name). The build date is the same
-stamp the policy carries.
-
-## App data report
-
-At startup the app POSTs its identity to `https://stefanronnkvist.com/appdata.php`
-(`PrivacyKit.reportAppData()` in `lib/privacy_kit.dart`, called once from `main()`). The request is
-`application/x-www-form-urlencoded` with four fields: `developer`, `appName`,
-`packageName`, and `buildDate` — the same build-stamped values the
-Help card displays. The endpoint requires `developer`, `appName`, and
-`packageName` and returns 400 without them.
-
-The post is fire-and-forget: it is not awaited, a 10-second timeout applies, and
-any error is swallowed so an offline device or a down server cannot delay or
-break startup. On the web target the browser also enforces CORS, so the endpoint
-must send `Access-Control-Allow-Origin` for a web build to report successfully;
-native builds are unaffected.
-
-## Single-point privacy policy text updates
-
-The privacy policy text is hosted at `https://stefanronnkvist.com/privacy%20text.txt`, allowing single-point updates across all applications using `PrivacyKit`:
-- The app fetches the latest policy text dynamically from `https://stefanronnkvist.com/privacy%20text.txt`.
-- On Web, it supports same-origin relative fetch (`privacy%20text.txt`).
-- When offline or when the server cannot be reached, it falls back to the bundled asset (`assets/privacy_text.txt`) and in-memory definitions, ensuring immediate rendering and reliable offline access.
+`assets/privacy_text.txt` contains the tagged policy document. `assets/appdata.csv`
+contains the project directory with `developer`, `app_name`, `package_name`, and
+`build_date` columns. Both files are fetched from the website and require an internet connection. The Help tab explains navigation, offline access, and troubleshooting;
+missing or empty project data is shown in Projects with a retry action.
 
 ## Release builds
 
@@ -112,8 +77,8 @@ powershell -File scripts/build-release.ps1 -Target apk
 In VS Code, the `Build All Release Targets` task bumps the version first, then
 runs the preclean step and builds each target in sequence. The `Google Store`
 task adds `pub upgrade` steps ahead of that sequence. Individual Flutter builds
-can also be run directly, though they will not stamp a build date or copy
-artifacts to the canonical output names:
+can also be run directly, though they will not copy artifacts to the canonical
+output names:
 
 ```powershell
 flutter build apk --release
@@ -135,44 +100,37 @@ four-part equivalent of the Flutter package version.
 ### App identity
 
 The `applicationId`, iOS bundle identifier, macOS bundle identifier, and Linux
-application ID are all `com.stefanronnkvist.privacypolicy`, matching
-`app_info.package_name` in `pubspec.yaml`. The Android launcher label is still
-the template default `privacypolicy`; set a display label in
-`android/app/src/main/AndroidManifest.xml` before a store submission if you want
-the launcher to read "Privacy Policy".
+application ID are all `com.stefanronnkvist.privacypolicy`. The Android launcher label is still
+set to `Privacy Policy` in `android/app/src/main/AndroidManifest.xml`. Update
+that label only if you choose a different launcher name.
 
 ## Documentation check
 
-`scripts/audit-docs.ps1` compares the store listing, the Help tab, and this
-README against the app source (policy sections, Help sections, store field
-limits, and the version), and exits non-zero when they drift. Run it after
-changing any of those files:
+`scripts/audit-docs.ps1` checks the policy sections, store listing limits, and
+README version against the app source, and exits non-zero when they drift. Run
+it after changing any of those files:
 
 ```powershell
 powershell -File scripts/audit-docs.ps1
 ```
 
 The report is written to `build/docs-audit.txt`. The same script is available
-as the `Docs: Audit Store Listing, Help and README` VS Code task.
+as the `Docs: Audit Store Listing and README` VS Code task.
 
 ## Project layout
 
-- `lib/main.dart` configures and starts the Material app.
-- `lib/splash_screen.dart` contains the animated launch sequence and points its
-  destination at `PrivacyKit.screen()`.
-- `lib/privacy_kit.dart` is the whole privacy feature in one portable file: the
-  build-stamped identity, the startup app-data report, the hosted CSV project
-  table, the hosted privacy policy text, and the Policy and Help screens. It is designed to be copied into
-  another Flutter app; the header comment lists the requirements and the
-  entry points (`PrivacyKit.reportAppData()`, `PrivacyKit.fetchDocument()`, and `PrivacyKit.screen()`).
-- `test/privacy_kit_test.dart` provides unit and widget tests covering document
-  parsing, single-point updates, fallbacks, widget rendering, and entry points.
+- `lib/main.dart` starts the app; `lib/splash_screen.dart` provides the launch animation.
+- `lib/privacy_kit.dart` composes Policy and Help tabs and renders the document.
+- `lib/project_data.dart` parses and loads the project CSV.
+- `lib/help_tab.dart` contains the user-facing help content.
+- `assets/` contains the policy, project data, and app artwork.
+- `test/privacy_kit_test.dart` covers policy/project parsing and widget states.
 - `scripts/build-release.ps1` builds release targets; `scripts/bump-version.ps1`
   bumps versions; `scripts/audit-docs.ps1` checks the documentation.
-- `tool/` holds the Android-only release script, the Windows run helper, and
-  asset/data utilities.
-- `store_listing/` contains English store metadata ready for release portals
-  (`short-description.txt` and `full-description.txt`).
+- `tool/` holds the Android-only release script and the Windows run helper.
+- `store_listing/` contains English short and full store descriptions.
+- `web/` contains the web manifest, HTML entry point, and Flutter web icons.
+- `scripts/` and `tool/` contain build, release, audit, and local-run helpers.
 
 ## Store publishing
 
@@ -180,4 +138,4 @@ Review the files under `store_listing/` before each submission. The short
 description must stay within Google Play's 80-character limit. Add the final
 support URL, privacy-policy URL, screenshots, category, and required store
 declarations directly in the relevant publishing portal; those values are not
-guessed in this repository.
+specified in this repository.

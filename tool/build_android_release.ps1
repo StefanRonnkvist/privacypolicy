@@ -136,7 +136,7 @@ function Invoke-AndroidBuild {
     )
 
     Write-Host "Building release $SubCommand..."
-    Invoke-Flutter -Arguments (@('build', $SubCommand, '--release') + (New-AppDefineArguments))
+    Invoke-Flutter -Arguments @('build', $SubCommand, '--release')
 
     $candidates = @(
         $OutputRelativePaths | ForEach-Object {
@@ -160,7 +160,6 @@ function Invoke-AndroidBuild {
 }
 
 Write-Host "Project root: $ProjectRoot"
-Write-Host "Policy effective date: $(Get-BuildDate)"
 
 $AndroidSdkRoot = Resolve-AndroidSdkRoot -ProjectRoot $ProjectRoot -PreferredPath $AndroidSdkRoot
 $JavaHome = Resolve-JavaHome -PreferredPath $JavaHome

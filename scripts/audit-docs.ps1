@@ -5,7 +5,8 @@ param(
 # Audits this app's user-facing documentation against the app itself:
 #   store_listing/short-description.txt
 #   store_listing/full-description.txt
-#   lib/privacy_kit.dart   (the in-app policy and Help content)
+#   assets/privacy_text.txt (the policy text bundled in the app)
+#   assets/appdata.csv (the bundled project directory)
 #   README.md
 #
 # Facts are read out of the source so the docs cannot quietly drift from the
@@ -33,23 +34,9 @@ $pubspec = Get-DocText 'pubspec.yaml'
 $readme = Get-DocText 'README.md'
 $short = Get-DocText 'store_listing\short-description.txt'
 $full = Get-DocText 'store_listing\full-description.txt'
-# The privacy feature now lives in one portable file, lib/privacy_kit.dart. The
-# policy body and the Help guidance are separate const lists in it, so each is
-# sliced out before its section titles are read; otherwise both regexes would
-# match every title in the file.
-$privacyKit = Get-DocText 'lib\privacy_kit.dart'
-
-function Get-DeclaredBlock([string]$source, [string]$declaration) {
-    $start = $source.IndexOf($declaration)
-    if ($start -lt 0) { throw "Could not find $declaration in lib\privacy_kit.dart" }
-    # The block ends at the first `];` that closes the declaration.
-    $end = $source.IndexOf('];', $start)
-    if ($end -lt 0) { throw "Could not find the end of $declaration" }
-    return $source.Substring($start, $end - $start)
-}
-
-$policy = Get-DeclaredBlock $privacyKit 'const privacyPolicySections'
-$help = Get-DeclaredBlock $privacyKit 'const privacyHelpSections'
+# The policy text is bundled as tagged text; validate its section titles directly.
+$policy = Get-DocText 'assets\privacy_text.txt'
+$projectsCsv = Get-DocText 'assets\appdata.csv'
 
 $failures = New-Object System.Collections.Generic.List[string]
 $checks = New-Object System.Collections.Generic.List[string]
@@ -70,16 +57,12 @@ if ($pubspec -match '(?m)^version:\s*([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)\s*$') {
     throw 'Could not read the version from pubspec.yaml'
 }
 
-# The policy sections are the PrivacySection titles declared in the policy tab.
-$policySections = [regex]::Matches($policy, "(?m)^\s*title:\s*'(?<title>[^']+)',") |
-    ForEach-Object { $_.Groups['title'].Value }
+# Exclude the document heading; the remaining title tags name policy sections.
+$policySections = [regex]::Matches($policy, '(?is)<title>(.*?)</title>') |
+    ForEach-Object { $_.Groups[1].Value.Trim() } |
+    Where-Object { $_ -ne 'Privacy Policy and Warranty' }
 
-# The Help tab sections are the titles declared in privacyHelpSections.
-$helpSections = [regex]::Matches($help, "(?m)^\s*title:\s*'(?<title>[^']+)',") |
-    ForEach-Object { $_.Groups['title'].Value }
-
-if (-not $policySections) { throw 'Could not read any section titles from privacyPolicySections' }
-if (-not $helpSections) { throw 'Could not read any section titles from privacyHelpSections' }
+if (-not $policySections) { throw 'Could not read any policy section titles from assets\privacy_text.txt' }
 
 # --- 1. The policy carries its core sections ---------------------------------
 
@@ -100,13 +83,7 @@ $sectionDetail = if ($missingSections.Count -eq 0) {
 }
 Add-Check -name 'Policy carries every core section' -passed ($missingSections.Count -eq 0) -detail $sectionDetail
 
-# --- 2. The Help tab explains what the policy does ---------------------------
-
-Add-Check -name 'Help tab has guidance sections' -passed ($helpSections.Count -ge 4) -detail (
-    "$($helpSections.Count) sections: $($helpSections -join '; ')"
-)
-
-# --- 3. The store listing is within Google Play's field limits ---------------
+# --- 2. The store listing fits Google Play's field limits --------------------
 
 $shortText = $short.Trim()
 $fullText = $full.Trim()
@@ -131,7 +108,21 @@ Add-Check -name 'Store listing agrees with the no-third-party policy' `
         "mentions: $($foundContradictions -join ', ')"
     })
 
-# --- 5. The README names the version and the store listing -------------------
+# --- 5. Bundled project data and documentation stay aligned -------------------
+
+$projectRows = @($projectsCsv -split "`r?`n" | Where-Object { $_.Trim() } )
+$hasProjectHeader = $projectRows.Count -ge 1 -and
+    $projectRows[0] -match '(?i)^\s*developer\s*,\s*app_name\s*,\s*package_name\s*,\s*build_date\s*$'
+$hasProjectData = $projectRows.Count -gt 1
+Add-Check -name 'Bundled project CSV contains the expected header and records' `
+    -passed ($hasProjectHeader -and $hasProjectData) `
+    -detail "$($projectRows.Count) non-empty rows; expected header plus at least one project"
+
+Add-Check -name 'README documents bundled project data and Help tab' `
+    -passed ($readme -match 'assets/appdata\.csv' -and $readme -match 'Help tab') `
+    -detail 'README should describe the CSV source and Help tab'
+
+# --- 6. The README names the version and the store listing -------------------
 
 Add-Check -name 'README points at the store listing copy' -passed ($readme -match 'store_listing/') `
     -detail 'README should name the store_listing/ folder'

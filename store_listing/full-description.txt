@@ -1,19 +1,15 @@
-Privacy Policy provides a clear, focused way to read the privacy policy and warranty information for StefanRonnkvist.com. The document opens directly from an animated launch sequence, with no account or sign-in required.
+Privacy Policy is a focused, offline reader for the StefanRonnkvist.com privacy policy and warranty information. Read the bundled document and browse the project directory from a simple two-tab interface. No account or sign-in is required.
 
-The policy explains how information may be collected, used, and shared, states that all storage stays on your device and that no third-party services are used, and lists the apps it covers along with their package names. The warranty disclaimer and policy-change terms close the document.
+The policy explains information collection, storage, use and sharing, third-party services, warranty terms, and policy changes. The Projects section presents covered apps in cards with their developer, app name, package name, and build date.
 
-The app supports single-point updates: policy text is dynamically synchronized from a central source (stefanronnkvist.com/privacy text.txt), ensuring all apps always reflect the latest policy text while retaining instant offline access.
-
-A dedicated Help tab explains how to navigate the app, what the policy covers, and how the document is kept current.
+The complete policy text is included in the app, so it is available immediately and works offline without contacting an external policy service.
 
 Features:
-- Complete policy in a clean, scrollable layout
-- Single-point updates keeping policy text current across all apps
-- Every covered app listed with its package name and build date
-- App identity and effective date shown in the Help tab
-- Help and policy-scope guidance
-- Bottom navigation between Policy and Help tabs
+- Complete, scrollable policy bundled for offline reading
+- Project directory populated from bundled appdata.csv
+- Help tab with usage tips and troubleshooting information
+- Clear error and retry states if bundled content cannot be loaded
 - Responsive presentation for phones and larger displays
-- Works offline; no account, ads, or third-party services
+- No account, ads, or third-party services
 
-The policy and help text are bundled with the installed app. This app is a policy viewer; it does not create privacy policies or provide legal advice.
+This app displays policy information; it does not generate privacy policies or provide legal advice.

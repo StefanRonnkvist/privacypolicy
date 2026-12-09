@@ -23,63 +23,7 @@ function Add-BuildToolsToPath {
     }
 }
 
-<#  The policy's effective date is stamped into the app at compile time with
-    --dart-define=BUILD_DATE=MM/dd/yyyy, matching the hosted site, which
-    revises the date whenever a build is deployed. #>
-function Get-BuildDate {
-    return Get-Date -Format 'MM/dd/yyyy'
-}
 
-function New-BuildDateArgument {
-    return "--dart-define=BUILD_DATE=$(Get-BuildDate)"
-}
-
-<#  Reads the app's own identity. The display name and developer come from the
-    `app_info` block in pubspec.yaml; the package name is read from the Android
-    applicationId, which is the identifier the app is actually installed under.
-    Falls back to the same defaults as lib/privacy_kit.dart when a value is missing. #>
-function Get-AppInfo {
-    $info = @{
-        DisplayName = 'Privacy Policy'
-        Developer   = 'Stefan Ronnkvist'
-        PackageName = 'com.stefanronnkvist.privacypolicy'
-    }
-
-    $pubspecPath = Join-Path $script:ProjectRoot 'pubspec.yaml'
-    if (Test-Path $pubspecPath) {
-        $inAppInfo = $false
-        foreach ($line in Get-Content -Path $pubspecPath) {
-            if ($line -match '^app_info:\s*$') { $inAppInfo = $true; continue }
-            if ($inAppInfo -and $line -match '^\S') { $inAppInfo = $false }
-            if (-not $inAppInfo) { continue }
-
-            if ($line -match '^\s+display_name:\s*(.+?)\s*$') { $info.DisplayName = $Matches[1].Trim('"', "'") }
-            elseif ($line -match '^\s+developer:\s*(.+?)\s*$') { $info.Developer = $Matches[1].Trim('"', "'") }
-            elseif ($line -match '^\s+package_name:\s*(.+?)\s*$') { $info.PackageName = $Matches[1].Trim('"', "'") }
-        }
-    }
-
-    $gradlePath = Join-Path $script:ProjectRoot 'android\app\build.gradle.kts'
-    if (Test-Path $gradlePath) {
-        $applicationId = Select-String -Path $gradlePath -Pattern 'applicationId\s*=\s*"([^"]+)"' |
-            Select-Object -First 1
-        if ($applicationId) { $info.PackageName = $applicationId.Matches[0].Groups[1].Value }
-    }
-
-    return $info
-}
-
-<#  The compile-time defines every build passes: the policy build date plus the
-    app identity the Help tab displays. #>
-function New-AppDefineArguments {
-    $info = Get-AppInfo
-    return @(
-        (New-BuildDateArgument)
-        "--dart-define=APP_NAME=$($info.DisplayName)"
-        "--dart-define=PACKAGE_NAME=$($info.PackageName)"
-        "--dart-define=DEVELOPER=$($info.Developer)"
-    )
-}
 
 <#  Runs flutter from the project root. Returns nothing on success and throws
     on a non-zero exit code, so callers cannot miss a failed build. #>
