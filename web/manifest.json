@@ -1,6 +1,6 @@
 {
-    "name": "privacypolicy",
-    "short_name": "privacypolicy",
+    "name": "Privacy Policy",
+    "short_name": "Privacy Policy",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
