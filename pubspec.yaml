@@ -1,7 +1,7 @@
 name: privacypolicy
 description: "Read the StefanRonnkvist.com privacy policy, warranty, and project directory."
 publish_to: 'none'
-version: 0.1.21+34
+version: 0.1.22+35
 
 environment:
   sdk: ^3.12.2
@@ -23,6 +23,6 @@ flutter:
     - assets/privacypolicy.png
     - assets/privacy_text.txt 
 msix_config:
-  msix_version: 0.1.21.34
+  msix_version: 0.1.22.35
 
 
